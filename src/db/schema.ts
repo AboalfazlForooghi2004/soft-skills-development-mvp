@@ -1,0 +1,107 @@
+import {
+  pgTable,
+  serial,
+  varchar,
+  text,
+  integer,
+  boolean,
+  timestamp,
+  jsonb,
+} from "drizzle-orm/pg-core";
+
+export interface VideoChapter {
+  time: string;
+  title: string;
+  summary: string;
+}
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  phone: varchar("phone", { length: 20 }).notNull().unique(),
+  name: varchar("name", { length: 120 }).notNull().default("کاربر رویش"),
+  avatarId: varchar("avatar_id", { length: 50 }).notNull().default("cypress"),
+  mainGoal: text("main_goal")
+    .notNull()
+    .default("بتونم در جلسات کاری نظرم رو با اعتمادبه‌نفس و بدون استرس بیان کنم"),
+  weeklyTargetDays: integer("weekly_target_days").notNull().default(4),
+  weeklyCompletedDays: integer("weekly_completed_days").notNull().default(3),
+  reminderEnabled: boolean("reminder_enabled").notNull().default(true),
+  reminderTime: varchar("reminder_time", { length: 20 }).notNull().default("20:30"),
+  streakCount: integer("streak_count").notNull().default(3),
+  longestStreak: integer("longest_streak").notNull().default(7),
+  daysSinceLastPractice: integer("days_since_last_practice").notNull().default(0),
+  onboardingCompleted: boolean("onboarding_completed").notNull().default(true),
+  assessmentCompleted: boolean("assessment_completed").notNull().default(true),
+  commScore: integer("comm_score").notNull().default(64),
+  timeScore: integer("time_score").notNull().default(52),
+  eqScore: integer("eq_score").notNull().default(74),
+  initialCommScore: integer("initial_comm_score").notNull().default(55),
+  initialTimeScore: integer("initial_time_score").notNull().default(45),
+  initialEqScore: integer("initial_eq_score").notNull().default(68),
+  recommendedSkillSlug: varchar("recommended_skill_slug", { length: 64 })
+    .notNull()
+    .default("time-focus"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const skills = pgTable("skills", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 64 }).notNull().unique(),
+  title: varchar("title", { length: 120 }).notNull(),
+  subtitle: varchar("subtitle", { length: 240 }).notNull(),
+  description: text("description").notNull(),
+  color: varchar("color", { length: 32 }).notNull(),
+  badgeBg: varchar("badge_bg", { length: 32 }).notNull(),
+  iconName: varchar("icon_name", { length: 64 }).notNull(),
+  orderIndex: integer("order_index").notNull().default(1),
+});
+
+export const lessons = pgTable("lessons", {
+  id: serial("id").primaryKey(),
+  skillSlug: varchar("skill_slug", { length: 64 }).notNull(),
+  orderIndex: integer("order_index").notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  subtitle: varchar("subtitle", { length: 300 }).notNull(),
+  durationMinutes: integer("duration_minutes").notNull().default(8),
+  videoSummary: text("video_summary").notNull(),
+  videoChapters: jsonb("video_chapters").$type<VideoChapter[]>().notNull(),
+  keyTakeaways: jsonb("key_takeaways").$type<string[]>().notNull(),
+  exerciseTitle: varchar("exercise_title", { length: 200 }).notNull(),
+  exerciseScenario: text("exercise_scenario").notNull(),
+  exerciseSteps: jsonb("exercise_steps").$type<string[]>().notNull(),
+  reflectionPromptWhat: text("reflection_prompt_what").notNull(),
+  reflectionPromptFeel: text("reflection_prompt_feel").notNull(),
+});
+
+export const userLessonProgress = pgTable("user_lesson_progress", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  lessonId: integer("lesson_id").notNull(),
+  skillSlug: varchar("skill_slug", { length: 64 }).notNull(),
+  status: varchar("status", { length: 32 }).notNull().default("locked"), // 'completed' | 'in_progress' | 'locked'
+  lastSelfRating: integer("last_self_rating"),
+  completedAt: timestamp("completed_at"),
+});
+
+export const reflections = pgTable("reflections", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  lessonId: integer("lesson_id").notNull(),
+  skillSlug: varchar("skill_slug", { length: 64 }).notNull(),
+  lessonTitle: varchar("lesson_title", { length: 200 }).notNull(),
+  actionText: text("action_text").notNull(),
+  feelingText: text("feeling_text").notNull(),
+  selfRating: integer("self_rating").notNull(),
+  aiEncouragement: text("ai_encouragement").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const assessmentHistory = pgTable("assessment_history", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  commScore: integer("comm_score").notNull(),
+  timeScore: integer("time_score").notNull(),
+  eqScore: integer("eq_score").notNull(),
+  recommendedSkillSlug: varchar("recommended_skill_slug", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});

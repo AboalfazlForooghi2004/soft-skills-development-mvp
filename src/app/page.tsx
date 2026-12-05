@@ -1,0 +1,63 @@
+import React from "react";
+import { getFullPlatformState } from "@/lib/db-seed";
+import {
+  RooyeshPlatformClient,
+  type PlatformFullState,
+} from "@/components/RooyeshPlatformClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const rawState = await getFullPlatformState();
+
+  const serializedState: PlatformFullState = {
+    user: {
+      id: rawState.user.id,
+      phone: rawState.user.phone,
+      name: rawState.user.name,
+      avatarId: rawState.user.avatarId,
+      mainGoal: rawState.user.mainGoal,
+      weeklyTargetDays: rawState.user.weeklyTargetDays,
+      weeklyCompletedDays: rawState.user.weeklyCompletedDays,
+      reminderEnabled: rawState.user.reminderEnabled,
+      reminderTime: rawState.user.reminderTime,
+      streakCount: rawState.user.streakCount,
+      longestStreak: rawState.user.longestStreak,
+      daysSinceLastPractice: rawState.user.daysSinceLastPractice,
+      onboardingCompleted: rawState.user.onboardingCompleted,
+      assessmentCompleted: rawState.user.assessmentCompleted,
+      commScore: rawState.user.commScore,
+      timeScore: rawState.user.timeScore,
+      eqScore: rawState.user.eqScore,
+      initialCommScore: rawState.user.initialCommScore,
+      initialTimeScore: rawState.user.initialTimeScore,
+      initialEqScore: rawState.user.initialEqScore,
+      recommendedSkillSlug: rawState.user.recommendedSkillSlug,
+    },
+    skills: rawState.skills,
+    lessons: rawState.lessons,
+    progress: rawState.progress.map((p) => ({
+      id: p.id,
+      userId: p.userId,
+      lessonId: p.lessonId,
+      skillSlug: p.skillSlug,
+      status: p.status,
+      lastSelfRating: p.lastSelfRating,
+      completedAt: p.completedAt ? p.completedAt.toISOString() : null,
+    })),
+    reflections: rawState.reflections.map((r) => ({
+      id: r.id,
+      userId: r.userId,
+      lessonId: r.lessonId,
+      skillSlug: r.skillSlug,
+      lessonTitle: r.lessonTitle,
+      actionText: r.actionText,
+      feelingText: r.feelingText,
+      selfRating: r.selfRating,
+      aiEncouragement: r.aiEncouragement,
+      createdAt: r.createdAt.toISOString(),
+    })),
+  };
+
+  return <RooyeshPlatformClient initialState={serializedState} />;
+}
