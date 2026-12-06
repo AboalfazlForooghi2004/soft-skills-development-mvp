@@ -38,3 +38,6 @@
 ## Sixth increment — Practice Lab prototype
 - Three authored branching-choice scenarios with server-side answer validation and feedback. Attempts stored by session owner; history limited to 50. No LLM, voice, or validated competence score; separate from lesson streaks.
 - CMS foundation pending; current scenarios are code-authored. Local demo only.
+
+## Seventh increment — scenario CMS
+- DB-backed scenario revisions, draft/review/published/archived state machine, local allowlisted admin API and JSON editor at /admin/content. One published revision per scenario, replacement archives old version, stale edits rejected. Learners receive only published scenarios; attempts record revision and feedback. Seeded original scenarios at v1. The admin role is only a local demo allowlist, not production RBAC. CMS for lessons and taxonomy remains pending.

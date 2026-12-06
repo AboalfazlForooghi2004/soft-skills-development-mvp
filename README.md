@@ -26,3 +26,6 @@ Use synthetic numbers `09000000001` through `09000009999` with the fixed demo co
 Run domain tests without installing dependencies: `npm test` (Node 22+). The Skill Library exposes three existing learning tracks and five clearly labeled future categories.
 
 V2 development adds goal-based paths and an authored scenario practice lab. Neither uses an external AI provider yet.
+
+### Local content editor
+Set `ROOYESH_DEMO_CONTENT_ADMIN_PHONES=09000000001` in `.env.local` only for an isolated synthetic demo. Sign in with that account, then open `/admin/content`. Manage scenario drafts, submit for review, publish and archive. Published revisions are immutable; create a new revision to update content. A single demo editor can perform review and publish; production RBAC/separation of duties is not implemented. Do not expose this service publicly.

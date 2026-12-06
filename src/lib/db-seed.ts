@@ -1,6 +1,7 @@
 import { activityStats } from "@/lib/domain/activity";
 import { db } from "@/db";
-import { users, skills, lessons, userLessonProgress, reflections } from "@/db/schema";
+import { scenarios } from "@/lib/domain/practice";
+import { users, skills, lessons, userLessonProgress, reflections, scenarioVersions } from "@/db/schema";
 import { SKILLS_SEED, LESSONS_SEED } from "@/lib/rooyesh-data";
 import { eq, asc, sql } from "drizzle-orm";
 import { isDemoEnabled } from "@/lib/demo-policy";
@@ -104,6 +105,15 @@ export function ensureSeeded(): Promise<void> {
       scenario_id VARCHAR(64) NOT NULL, option_id VARCHAR(32) NOT NULL,
       feedback TEXT NOT NULL, recommended BOOLEAN NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE practice_attempts ADD COLUMN IF NOT EXISTS scenario_version INTEGER NOT NULL DEFAULT 1;
+    CREATE TABLE IF NOT EXISTS scenario_versions (
+      id SERIAL PRIMARY KEY, scenario_id VARCHAR(64) NOT NULL, version INTEGER NOT NULL CHECK(version>0),
+      status VARCHAR(16) NOT NULL CHECK(status IN ('draft','review','published','archived')),
+      content JSONB NOT NULL, changed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS scenario_versions_identity ON scenario_versions(scenario_id,version);
+    CREATE UNIQUE INDEX IF NOT EXISTS scenario_one_published ON scenario_versions(scenario_id) WHERE status='published';
     CREATE INDEX IF NOT EXISTS practice_attempts_user_idx ON practice_attempts(user_id, created_at);
     CREATE TABLE IF NOT EXISTS demo_sessions (
       token_hash VARCHAR(64) PRIMARY KEY,
@@ -113,6 +123,7 @@ export function ensureSeeded(): Promise<void> {
   `);
 
 
+      await tx.insert(scenarioVersions).values(scenarios.map(s=>({scenarioId:s.id,version:1,status:"published",content:s}))).onConflictDoNothing({target:[scenarioVersions.scenarioId,scenarioVersions.version]});
       const existingSkills = await tx.select().from(skills);
       if (!existingSkills.length) await tx.insert(skills).values(SKILLS_SEED);
       const existingLessons = await tx.select().from(lessons);

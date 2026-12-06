@@ -1,0 +1,4 @@
+import {test} from "node:test";import assert from "node:assert/strict";import {parseScenario,nextStatus} from "../src/lib/domain/content.ts";import {scenarios} from "../src/lib/domain/practice.ts";
+test("valid authored scenarios roundtrip",()=>{for(const s of scenarios)assert.deepEqual(parseScenario(s),s)});
+test("reject malformed or ambiguous content",()=>{assert.equal(parseScenario({...scenarios[0],id:"../bad"}),null);assert.equal(parseScenario({...scenarios[0],options:scenarios[0].options.map(o=>({...o,recommended:true}))}),null);assert.equal(parseScenario(null),null)});
+test("publication requires review and published content is immutable",()=>{assert.equal(nextStatus("draft","publish"),null);assert.equal(nextStatus("draft","submit"),"review");assert.equal(nextStatus("review","publish"),"published");assert.equal(nextStatus("published","edit"),null);assert.equal(nextStatus("published","archive"),"archived")});

@@ -1,3 +1,4 @@
+import type { Scenario } from "@/lib/domain/practice";
 import {
   pgTable,
   serial,
@@ -7,6 +8,7 @@ import {
   boolean,
   timestamp,
   jsonb,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export interface VideoChapter {
@@ -119,7 +121,18 @@ export const practiceAttempts = pgTable("practice_attempts",{
   userId:integer("user_id").notNull().references(()=>users.id,{onDelete:"cascade"}),
   scenarioId:varchar("scenario_id",{length:64}).notNull(),
   optionId:varchar("option_id",{length:32}).notNull(),
+  scenarioVersion:integer("scenario_version").notNull().default(1),
   feedback:text("feedback").notNull(),
   recommended:boolean("recommended").notNull(),
   createdAt:timestamp("created_at",{withTimezone:true}).defaultNow().notNull(),
 });
+
+export const scenarioVersions=pgTable("scenario_versions",{
+ id:serial("id").primaryKey(),
+ scenarioId:varchar("scenario_id",{length:64}).notNull(),
+ version:integer("version").notNull(),
+ status:varchar("status",{length:16}).notNull(),
+ content:jsonb("content").$type<Scenario>().notNull(),
+ changedBy:integer("changed_by").references(()=>users.id,{onDelete:"set null"}),
+ updatedAt:timestamp("updated_at",{withTimezone:true}).defaultNow().notNull(),
+},t=>[uniqueIndex("scenario_versions_identity").on(t.scenarioId,t.version)]);
