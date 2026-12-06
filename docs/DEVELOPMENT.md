@@ -34,3 +34,7 @@
 ## Fifth increment — personalized learning
 - Added six explicit goal modes, persisted per account, alongside the free-text personal goal. A deterministic planner prioritizes goal-relevant tracks, then lower self-assessment scores; recommends only unlocked lessons. No claim of validated adaptive intelligence. Existing three tracks remain the scope.
 - Added growth-plan view, server-side goal allowlist, additive local schema change and planner tests.
+
+## Sixth increment — Practice Lab prototype
+- Three authored branching-choice scenarios with server-side answer validation and feedback. Attempts stored by session owner; history limited to 50. No LLM, voice, or validated competence score; separate from lesson streaks.
+- CMS foundation pending; current scenarios are code-authored. Local demo only.

@@ -24,3 +24,5 @@ Dependency lockfile and execution verification are pending. Do not deploy the le
 Use synthetic numbers `09000000001` through `09000009999` with the fixed demo code. No SMS is sent. The demo uses an expiring HttpOnly session cookie, and state/profile/assessment/reflection routes derive the account from it. Production stays disabled. Use a disposable demo database; existing demo rows are not migrated.
 
 Run domain tests without installing dependencies: `npm test` (Node 22+). The Skill Library exposes three existing learning tracks and five clearly labeled future categories.
+
+V2 development adds goal-based paths and an authored scenario practice lab. Neither uses an external AI provider yet.

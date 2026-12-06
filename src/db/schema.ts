@@ -113,3 +113,13 @@ export const demoSessions = pgTable("demo_sessions", {
   userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
+
+export const practiceAttempts = pgTable("practice_attempts",{
+  id:serial("id").primaryKey(),
+  userId:integer("user_id").notNull().references(()=>users.id,{onDelete:"cascade"}),
+  scenarioId:varchar("scenario_id",{length:64}).notNull(),
+  optionId:varchar("option_id",{length:32}).notNull(),
+  feedback:text("feedback").notNull(),
+  recommended:boolean("recommended").notNull(),
+  createdAt:timestamp("created_at",{withTimezone:true}).defaultNow().notNull(),
+});

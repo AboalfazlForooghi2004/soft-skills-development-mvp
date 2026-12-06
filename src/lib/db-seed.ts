@@ -99,6 +99,12 @@ export function ensureSeeded(): Promise<void> {
       recommended_skill_slug VARCHAR(64) NOT NULL,
       created_at TIMESTAMP NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS practice_attempts (
+      id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      scenario_id VARCHAR(64) NOT NULL, option_id VARCHAR(32) NOT NULL,
+      feedback TEXT NOT NULL, recommended BOOLEAN NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS practice_attempts_user_idx ON practice_attempts(user_id, created_at);
     CREATE TABLE IF NOT EXISTS demo_sessions (
       token_hash VARCHAR(64) PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
