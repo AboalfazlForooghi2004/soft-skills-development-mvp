@@ -1,0 +1,11 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {scoreAssessment} from "../src/lib/domain/assessment.ts";
+import {activityStats} from "../src/lib/domain/activity.ts";
+const questions = ["communication","time-focus","emotional-intelligence"].map((skillSlug,i)=>({id:i+1,skillSlug,options:[1,2,3,4].map(score=>({score}))}));
+test("server calculates scores and recommendation",()=>assert.deepEqual(scoreAssessment(questions,{1:4,2:1,3:3}),{commScore:100,timeScore:25,eqScore:75,recommendedSkillSlug:"time-focus"}));
+test("reject missing, extra, malformed and out-of-range answers",()=>{for(const x of [{1:4,2:1},{1:4,2:1,3:5},{1:4,2:1,3:"3"},{1:4,2:1,3:3,4:2},null,[]])assert.equal(scoreAssessment(questions,x),null)});
+test("same Tehran day counts once",()=>{const s=activityStats(["2026-12-05T05:00:00Z","2026-12-05T08:00:00Z"],"2026-12-05T09:00:00Z");assert.equal(s.streakCount,1);assert.equal(s.weeklyCompletedDays,1);assert.deepEqual(s.weekDays,[true,false,false,false,false,false,false])});
+test("Tehran midnight and Saturday week reset",()=>{const s=activityStats(["2026-12-04T20:00:00Z","2026-12-04T21:00:00Z"],"2026-12-05T08:00:00Z");assert.equal(s.streakCount,2);assert.equal(s.weeklyCompletedDays,1)});
+test("gap expires current streak but preserves longest",()=>{const s=activityStats(["2026-12-01T08:00:00Z","2026-12-02T08:00:00Z"],"2026-12-05T09:00:00Z");assert.equal(s.streakCount,0);assert.equal(s.longestStreak,2);assert.equal(s.daysSinceLastPractice,3)});
+test("empty history",()=>assert.deepEqual(activityStats([],"2026-12-05T09:00:00Z"),{streakCount:0,longestStreak:0,weeklyCompletedDays:0,daysSinceLastPractice:0,weekDays:Array(7).fill(false)}));

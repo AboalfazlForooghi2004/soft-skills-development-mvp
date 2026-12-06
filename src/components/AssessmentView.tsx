@@ -43,6 +43,7 @@ export function AssessmentView({
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [showResults, setShowResults] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const [finalScores, setFinalScores] = useState<{
     commScore: number;
@@ -63,49 +64,23 @@ export function AssessmentView({
 
   const computeAndSubmitScores = async (answerMap: Record<number, number>) => {
     setSaving(true);
-    // Each skill has 5 questions, each scored 1..4 -> total 5..20 -> map to 25..100
-    const calcSkill = (slug: string) => {
-      const qs = ASSESSMENT_QUESTIONS.filter((q) => q.skillSlug === slug);
-      const sum = qs.reduce((acc, q) => acc + (answerMap[q.id] || 3), 0);
-      return Math.round((sum / 20) * 100);
-    };
-
-    const commScore = calcSkill("communication");
-    const timeScore = calcSkill("time-focus");
-    const eqScore = calcSkill("emotional-intelligence");
-
-    let recommendedSkillSlug:
-      | "communication"
-      | "time-focus"
-      | "emotional-intelligence" = "communication";
-    if (timeScore <= commScore && timeScore <= eqScore) {
-      recommendedSkillSlug = "time-focus";
-    } else if (eqScore <= commScore && eqScore <= timeScore) {
-      recommendedSkillSlug = "emotional-intelligence";
-    }
-
+    setError("");
     try {
       const res = await fetch("/api/assessment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userId,
-          commScore,
-          timeScore,
-          eqScore,
+          answers: answerMap,
         }),
       });
       const data = await res.json();
-      setFinalScores({
-        commScore,
-        timeScore,
-        eqScore,
-        recommendedSkillSlug,
-      });
+      if (!res.ok || !data.assessmentResult) { setError(data.error || "ثبت آزمون ناموفق بود"); return; }
+      setFinalScores(data.assessmentResult);
       setShowResults(true);
-      onAssessmentSaved(data, recommendedSkillSlug);
-    } catch (err) {
-      console.error("Failed to save assessment:", err);
+      onAssessmentSaved(data, data.assessmentResult.recommendedSkillSlug);
+    } catch {
+      setError("ارتباط با سرور برقرار نشد");
     } finally {
       setSaving(false);
     }
@@ -116,9 +91,7 @@ export function AssessmentView({
     setAnswers(updated);
 
     if (currentIndex < ASSESSMENT_QUESTIONS.length - 1) {
-      setTimeout(() => {
-        setCurrentIndex((prev) => prev + 1);
-      }, 180);
+      setCurrentIndex(Math.min(currentIndex + 1, ASSESSMENT_QUESTIONS.length - 1));
     } else {
       computeAndSubmitScores(updated);
     }
@@ -308,6 +281,7 @@ export function AssessmentView({
         </button>
       </div>
 
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
       {/* Question Card */}
       <div className="rounded-3xl border border-[#18221F]/10 bg-white p-6 sm:p-8 shadow-[0_12px_32px_-8px_rgba(24,34,31,0.06)]">
         {/* Progress bar */}
@@ -374,7 +348,7 @@ export function AssessmentView({
         <div className="mt-7 flex items-center justify-between border-t border-[#F3EFE6] pt-4">
           <button
             type="button"
-            disabled={currentIndex === 0}
+            disabled={saving || currentIndex === 0}
             onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#18221F]/15 px-4 py-2 text-xs font-bold text-[#52605B] disabled:opacity-40"
           >

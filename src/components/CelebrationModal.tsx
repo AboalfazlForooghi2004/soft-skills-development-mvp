@@ -83,10 +83,10 @@ export function CelebrationModal({
           <div className="grid grid-cols-3 gap-2.5 text-center">
             <div className="rounded-2xl border border-[#146C54]/15 bg-[#ECFDF5] p-3">
               <span className="block text-[11px] font-bold text-[#065F46]">
-                رشد مهارت
+                فعالیت ثبت‌شده
               </span>
               <span className="mt-1 block text-base font-extrabold text-[#146C54]">
-                +{toPersianDigits(data.scoreBoost)} واحد
+                تمرین
               </span>
               <span className="text-[10px] text-[#065F46]">{skillName}</span>
             </div>
@@ -118,7 +118,7 @@ export function CelebrationModal({
           <div className="rounded-2xl border border-[#146C54]/20 bg-[#FAF8F5] p-4">
             <div className="mb-1.5 flex items-center gap-2 text-xs font-extrabold text-[#146C54]">
               <Sparkles className="h-4 w-4 text-[#D97736]" />
-              <span>بازخورد هوشمند مربی رویش:</span>
+              <span>پیام راهنمای تمرین (خودکار):</span>
             </div>
             <p className="text-xs sm:text-sm leading-relaxed text-[#18221F]">
               {data.reflection.aiEncouragement}

@@ -1,70 +1,33 @@
 import { currentDemoUser, privateJson, sameOrigin } from "@/lib/demo-session";
 import { isDemoEnabled, demoUnavailable } from "@/lib/demo-policy";
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { db } from "@/db";
 import { users, assessmentHistory } from "@/db/schema";
 import { getFullPlatformState } from "@/lib/db-seed";
-import { eq } from "drizzle-orm";
-
+import { ASSESSMENT_QUESTIONS } from "@/lib/rooyesh-data";
+import { scoreAssessment } from "@/lib/domain/assessment";
+import { eq, sql } from "drizzle-orm";
 export async function POST(request: NextRequest) {
   if (!isDemoEnabled()) return demoUnavailable();
-  if (!sameOrigin(request)) return privateJson({error: "درخواست نامعتبر"}, 403);
+  if (!sameOrigin(request)) return privateJson({error:"درخواست نامعتبر"},403);
   try {
     const userId = await currentDemoUser();
-    if (!userId) return privateJson({error: "ابتدا وارد شوید"}, 401);
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object" || Array.isArray(body)) return privateJson({error: "درخواست نامعتبر"}, 400);
-    if (body.userId !== undefined && body.userId !== userId) return privateJson({error: "دسترسی غیرمجاز"}, 403);
-    const commScore = Math.min(100, Math.max(15, Number(body.commScore || 60)));
-    const timeScore = Math.min(100, Math.max(15, Number(body.timeScore || 55)));
-    const eqScore = Math.min(100, Math.max(15, Number(body.eqScore || 65)));
-
-    // Recommend the skill with the highest growth potential (lowest score)
-    let recommendedSkillSlug = "communication";
-    if (timeScore <= commScore && timeScore <= eqScore) {
-      recommendedSkillSlug = "time-focus";
-    } else if (eqScore <= commScore && eqScore <= timeScore) {
-      recommendedSkillSlug = "emotional-intelligence";
-    }
-
-    await db
-      .update(users)
-      .set({
-        commScore,
-        timeScore,
-        eqScore,
-        initialCommScore: commScore,
-        initialTimeScore: timeScore,
-        initialEqScore: eqScore,
-        recommendedSkillSlug,
-        assessmentCompleted: true,
-        onboardingCompleted: true,
-      })
-      .where(eq(users.id, userId));
-
-    await db.insert(assessmentHistory).values({
-      userId,
-      commScore,
-      timeScore,
-      eqScore,
-      recommendedSkillSlug,
+    if (!userId) return privateJson({error:"ابتدا وارد شوید"},401);
+    const body = await request.json().catch(()=>null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return privateJson({error:"درخواست نامعتبر"},400);
+    if (body.userId !== undefined && body.userId !== userId) return privateJson({error:"دسترسی غیرمجاز"},403);
+    const result = scoreAssessment(ASSESSMENT_QUESTIONS,body.answers);
+    if (!result) return privateJson({error:"پاسخ همه سوال‌ها باید معتبر باشد"},400);
+    const saved = await db.transaction(async tx => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(21839102, ${userId})`);
+      const [user] = await tx.select().from(users).where(eq(users.id,userId));
+      if (!user?.onboardingCompleted) return false;
+      const baseline = user.assessmentCompleted ? {} : {initialCommScore:result.commScore,initialTimeScore:result.timeScore,initialEqScore:result.eqScore};
+      await tx.update(users).set({...result,...baseline,assessmentCompleted:true}).where(eq(users.id,userId));
+      await tx.insert(assessmentHistory).values({userId,...result});
+      return true;
     });
-
-    const state = await getFullPlatformState(userId);
-    return privateJson({
-      ...state,
-      assessmentResult: {
-        commScore,
-        timeScore,
-        eqScore,
-        recommendedSkillSlug,
-      },
-    });
-  } catch (error) {
-    console.error("Error saving assessment:", error);
-    return NextResponse.json(
-      { error: "خطا در ثبت نتایج آزمون سطح‌سنجی" },
-      500
-    );
-  }
+    if (!saved) return privateJson({error:"ابتدا پروفایل خود را تکمیل کنید"},409);
+    return privateJson({...await getFullPlatformState(userId),assessmentResult:result});
+  } catch { return privateJson({error:"خطا در ثبت نتایج آزمون"},500); }
 }

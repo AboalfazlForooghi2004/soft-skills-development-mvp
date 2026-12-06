@@ -51,6 +51,7 @@ interface UserState {
   mainGoal: string;
   weeklyTargetDays: number;
   weeklyCompletedDays: number;
+  weekDays: boolean[];
   reminderEnabled: boolean;
   reminderTime: string;
   streakCount: number;
@@ -145,7 +146,7 @@ export function RooyeshPlatformClient({
     lessonId?: number
   ) => {
     setSelectedSkillSlug(skillSlug);
-    if (lessonId) setSelectedLessonId(lessonId);
+    setSelectedLessonId(lessonId ?? null);
     setActiveTab("paths");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -166,13 +167,13 @@ export function RooyeshPlatformClient({
   );
 
   const weekDaysFa = [
-    { short: "ش", name: "شنبه", done: user.weeklyCompletedDays >= 1 },
-    { short: "ی", name: "یکشنبه", done: user.weeklyCompletedDays >= 2 },
-    { short: "د", name: "دوشنبه", done: user.weeklyCompletedDays >= 3 },
-    { short: "س", name: "سه‌شنبه", done: user.weeklyCompletedDays >= 4 },
-    { short: "چ", name: "چهارشنبه", done: user.weeklyCompletedDays >= 5 },
-    { short: "پ", name: "پنجشنبه", done: user.weeklyCompletedDays >= 6 },
-    { short: "ج", name: "جمعه", done: user.weeklyCompletedDays >= 7 },
+    { short: "ش", name: "شنبه", done: user.weekDays[0] },
+    { short: "ی", name: "یکشنبه", done: user.weekDays[1] },
+    { short: "د", name: "دوشنبه", done: user.weekDays[2] },
+    { short: "س", name: "سه‌شنبه", done: user.weekDays[3] },
+    { short: "چ", name: "چهارشنبه", done: user.weekDays[4] },
+    { short: "پ", name: "پنجشنبه", done: user.weekDays[5] },
+    { short: "ج", name: "جمعه", done: user.weekDays[6] },
   ];
 
   // If user is in the Onboarding flow

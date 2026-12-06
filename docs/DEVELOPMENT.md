@@ -20,3 +20,9 @@
 - Login required before dashboard; no first-user fallback or seeded personal history for fresh databases.
 - Authenticated account owns API requests; profile changes allowlisted; client cannot set activity counters. Demo switcher removed.
 - Real phone/SMS verification, shared deployment, production migration and rate limiting remain blocked. The local fixed demo code is not real authentication.
+
+## Third increment: assessment and activity correctness
+- Server scores complete validated answers, preserving the initial baseline; assessment writes are transactional.
+- Reflections validate input, require unlocked lessons and completed onboarding/assessment; transactional per-account lock, same-day identical submission deduplication, calendar-day streaks and Saturday-start weeks. Scores do not rise from practice alone.
+- Activity is derived from history when reading state. Pilot uses Asia/Tehran; per-user timezone is pending.
+- Corrected API response references, UI error handling and practice-completion wording. Added pure domain tests; integration/build status must be verified separately.

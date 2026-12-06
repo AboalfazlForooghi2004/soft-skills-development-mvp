@@ -1,3 +1,4 @@
+import { activityStats } from "@/lib/domain/activity";
 import { db } from "@/db";
 import { users, skills, lessons, userLessonProgress, reflections } from "@/db/schema";
 import { SKILLS_SEED, LESSONS_SEED } from "@/lib/rooyesh-data";
@@ -132,6 +133,7 @@ export async function getFullPlatformState(userId: number) {
     }
     const userReflections = await tx.select().from(reflections).where(eq(reflections.userId, userId));
     userReflections.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
-    return { user, skills: allSkills, lessons: allLessons, progress, reflections: userReflections };
+    const stats = activityStats(userReflections.map(r=>r.createdAt),new Date());
+    return { user: {...user,...stats}, skills: allSkills, lessons: allLessons, progress, reflections: userReflections };
   });
 }

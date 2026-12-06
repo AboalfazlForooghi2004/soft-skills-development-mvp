@@ -67,6 +67,7 @@ export function ProfileAndReflectionsView({
   const [reminderTime, setReminderTime] = useState(user.reminderTime);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [testReminderSent, setTestReminderSent] = useState(false);
 
   const [filterSkill, setFilterSkill] = useState<string>("all");
@@ -78,6 +79,7 @@ export function ProfileAndReflectionsView({
     e.preventDefault();
     setSaving(true);
     setSavedNotice(false);
+    setSaveError("");
     try {
       const res = await fetch("/api/auth/otp", {
         method: "POST",
@@ -94,11 +96,12 @@ export function ProfileAndReflectionsView({
         }),
       });
       const data = await res.json();
+      if (!res.ok || !data.user) { setSaveError(data.error || "ذخیره ناموفق بود"); return; }
       onProfileUpdated(data);
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 3000);
-    } catch (err) {
-      console.error("Failed to update profile:", err);
+    } catch {
+      setSaveError("ارتباط با سرور برقرار نشد");
     } finally {
       setSaving(false);
     }
@@ -155,7 +158,8 @@ export function ProfileAndReflectionsView({
               </div>
             </div>
 
-            {savedNotice && (
+            {saveError && <p role="alert" className="text-sm text-red-700">{saveError}</p>}
+          {savedNotice && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-extrabold text-[#146C54]">
                 <CheckCircle2 className="h-4 w-4" />
                 <span>تغییرات با موفقیت ذخیره شد</span>

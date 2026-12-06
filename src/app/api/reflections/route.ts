@@ -1,177 +1,56 @@
 import { currentDemoUser, privateJson, sameOrigin } from "@/lib/demo-session";
 import { isDemoEnabled, demoUnavailable } from "@/lib/demo-policy";
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { db } from "@/db";
-import {
-  users,
-  lessons,
-  userLessonProgress,
-  reflections,
-} from "@/db/schema";
+import { users, lessons, userLessonProgress, reflections } from "@/db/schema";
 import { getFullPlatformState } from "@/lib/db-seed";
-import {
-  generateSmartEncouragement,
-  STREAK_MILESTONES,
-} from "@/lib/rooyesh-data";
-import { eq, and } from "drizzle-orm";
-
+import { generateSmartEncouragement, STREAK_MILESTONES } from "@/lib/rooyesh-data";
+import { activityStats, calendarDay } from "@/lib/domain/activity";
+import { eq, and, sql } from "drizzle-orm";
 export async function POST(request: NextRequest) {
   if (!isDemoEnabled()) return demoUnavailable();
-  if (!sameOrigin(request)) return privateJson({error: "درخواست نامعتبر"}, 403);
+  if (!sameOrigin(request)) return privateJson({error:"درخواست نامعتبر"},403);
   try {
     const userId = await currentDemoUser();
-    if (!userId) return privateJson({error: "ابتدا وارد شوید"}, 401);
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object" || Array.isArray(body)) return privateJson({error: "درخواست نامعتبر"}, 400);
-    if (body.userId !== undefined && body.userId !== userId) return privateJson({error: "دسترسی غیرمجاز"}, 403);
-    const lessonId = Number(body.lessonId);
-    const actionText = String(body.actionText || "").trim();
-    const feelingText = String(body.feelingText || "").trim();
-    const selfRating = Math.min(5, Math.max(1, Number(body.selfRating || 4)));
-
-    if (!actionText || !feelingText) {
-      return NextResponse.json(
-        { error: "لطفاً هر دو بخش «چه کاری انجام دادید» و «چه احساسی داشتید» را تکمیل کنید." },
-      400
-      );
-    }
-
-    const foundUsers = await db.select().from(users).where(eq(users.id, userId));
-    const user = foundUsers[0];
-    if (!user) {
-      return privateJson({ error: "کاربر یافت نشد" }, 404);
-    }
-
-    const foundLessons = await db
-      .select()
-      .from(lessons)
-      .where(eq(lessons.id, lessonId));
-    const lesson = foundLessons[0];
-    if (!lesson) {
-      return privateJson({ error: "درس یافت نشد" }, 404);
-    }
-
-    const newStreakCount = user.streakCount + 1;
-    const newLongestStreak = Math.max(user.longestStreak, newStreakCount);
-    const newWeeklyCompleted = Math.min(7, user.weeklyCompletedDays + 1);
-
-    const aiEncouragement = generateSmartEncouragement({
-      selfRating,
-      streakCount: newStreakCount,
-      skillSlug: lesson.skillSlug,
-      lessonTitle: lesson.title,
-    });
-
-    // Insert reflection
-    const [createdReflection] = await db
-      .insert(reflections)
-      .values({
-        userId: user.id,
-        lessonId: lesson.id,
-        skillSlug: lesson.skillSlug,
-        lessonTitle: lesson.title,
-        actionText,
-        feelingText,
-        selfRating,
-        aiEncouragement,
-      })
-      .returning();
-
-    // Update current lesson status to completed
-    const existingProg = await db
-      .select()
-      .from(userLessonProgress)
-      .where(
-        and(
-          eq(userLessonProgress.userId, user.id),
-          eq(userLessonProgress.lessonId, lesson.id)
-        )
-      );
-
-    if (existingProg[0]) {
-      await db
-        .update(userLessonProgress)
-        .set({
-          status: "completed",
-          lastSelfRating: selfRating,
-          completedAt: new Date(),
-        })
-        .where(eq(userLessonProgress.id, existingProg[0].id));
-    } else {
-      await db.insert(userLessonProgress).values({
-        userId: user.id,
-        lessonId: lesson.id,
-        skillSlug: lesson.skillSlug,
-        status: "completed",
-        lastSelfRating: selfRating,
-        completedAt: new Date(),
-      });
-    }
-
-    // Unlock next lesson in the same skill track
-    const nextOrderIndex = lesson.orderIndex + 1;
-    const nextLessons = await db
-      .select()
-      .from(lessons)
-      .where(
-        and(
-          eq(lessons.skillSlug, lesson.skillSlug),
-          eq(lessons.orderIndex, nextOrderIndex)
-        )
-      );
-
-    let unlockedNextLessonTitle: string | null = null;
-    if (nextLessons[0]) {
-      unlockedNextLessonTitle = nextLessons[0].title;
-      const nextProg = await db
-        .select()
-        .from(userLessonProgress)
-        .where(
-          and(
-            eq(userLessonProgress.userId, user.id),
-            eq(userLessonProgress.lessonId, nextLessons[0].id)
-          )
-        );
-      if (nextProg[0] && nextProg[0].status === "locked") {
-        await db
-          .update(userLessonProgress)
-          .set({ status: "in_progress" })
-          .where(eq(userLessonProgress.id, nextProg[0].id));
+    if (!userId) return privateJson({error:"ابتدا وارد شوید"},401);
+    const body = await request.json().catch(()=>null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return privateJson({error:"درخواست نامعتبر"},400);
+    if (body.userId !== undefined && body.userId !== userId) return privateJson({error:"دسترسی غیرمجاز"},403);
+    const {lessonId,selfRating} = body;
+    const actionText = typeof body.actionText === "string" ? body.actionText.trim() : "";
+    const feelingText = typeof body.feelingText === "string" ? body.feelingText.trim() : "";
+    if (!Number.isSafeInteger(lessonId) || lessonId < 1 || !Number.isInteger(selfRating) || selfRating < 1 || selfRating > 5 ||
+        actionText.length < 10 || actionText.length > 5000 || feelingText.length < 8 || feelingText.length > 5000)
+      return privateJson({error:"اطلاعات تمرین نامعتبر است"},400);
+    await getFullPlatformState(userId);
+    const result = await db.transaction(async tx => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(21839102, ${userId})`);
+      const [user] = await tx.select().from(users).where(eq(users.id,userId));
+      if (!user?.onboardingCompleted || !user.assessmentCompleted) return {error:"ابتدا سطح‌سنجی را تکمیل کنید",status:409} as const;
+      const [lesson] = await tx.select().from(lessons).where(eq(lessons.id,lessonId));
+      if (!lesson) return {error:"درس یافت نشد",status:404} as const;
+      const [progress] = await tx.select().from(userLessonProgress).where(and(eq(userLessonProgress.userId,userId),eq(userLessonProgress.lessonId,lessonId)));
+      if (!progress || !["in_progress","completed"].includes(progress.status)) return {error:"این درس هنوز باز نشده است",status:409} as const;
+      const now = new Date();
+      const history = await tx.select().from(reflections).where(eq(reflections.userId,userId));
+      const duplicate = history.find(r=>r.lessonId===lessonId && r.actionText===actionText && r.feelingText===feelingText && r.selfRating===selfRating && calendarDay(r.createdAt)===calendarDay(now));
+      if (duplicate) return {duplicate:true} as const;
+      const before = activityStats(history.map(r=>r.createdAt),now);
+      const stats = activityStats([...history.map(r=>r.createdAt),now],now);
+      const [reflection] = await tx.insert(reflections).values({userId,lessonId,skillSlug:lesson.skillSlug,lessonTitle:lesson.title,actionText,feelingText,selfRating,
+        aiEncouragement:generateSmartEncouragement({selfRating,streakCount:stats.streakCount,skillSlug:lesson.skillSlug,lessonTitle:lesson.title}),createdAt:now}).returning();
+      await tx.update(userLessonProgress).set({status:"completed",lastSelfRating:selfRating,completedAt:progress.completedAt ?? now}).where(eq(userLessonProgress.id,progress.id));
+      const [next] = await tx.select().from(lessons).where(and(eq(lessons.skillSlug,lesson.skillSlug),eq(lessons.orderIndex,lesson.orderIndex+1)));
+      let unlockedNextLessonTitle: string | null = null;
+      if (next) {
+        const updated = await tx.update(userLessonProgress).set({status:"in_progress"}).where(and(eq(userLessonProgress.userId,userId),eq(userLessonProgress.lessonId,next.id),eq(userLessonProgress.status,"locked"))).returning({id:userLessonProgress.id});
+        if(updated.length) unlockedNextLessonTitle = next.title;
       }
-    }
-
-    // Practice is activity evidence, not proof of competence.
-    const scoreBoost = 0;
-    const userUpdate: Partial<typeof users.$inferInsert> = {
-      streakCount: newStreakCount,
-      longestStreak: newLongestStreak,
-      weeklyCompletedDays: newWeeklyCompleted,
-      daysSinceLastPractice: 0,
-    };
-    await db.update(users).set(userUpdate).where(eq(users.id, user.id));
-
-    const milestoneReached =
-      STREAK_MILESTONES.find((m) => m.days === newStreakCount) || null;
-
-    const updatedState = await getFullPlatformState(user.id);
-
-    return privateJson({
-      ...updatedState,
-      celebration: {
-        reflection: createdReflection,
-        lessonTitle: lesson.title,
-        skillSlug: lesson.skillSlug,
-        scoreBoost,
-        newStreakCount,
-        milestoneReached,
-        unlockedNextLessonTitle,
-      },
+      await tx.update(users).set({streakCount:stats.streakCount,longestStreak:stats.longestStreak,weeklyCompletedDays:stats.weeklyCompletedDays,daysSinceLastPractice:stats.daysSinceLastPractice}).where(eq(users.id,userId));
+      const milestoneReached = stats.streakCount > before.streakCount ? STREAK_MILESTONES.find(m=>m.days===stats.streakCount) ?? null : null;
+      return {celebration:{reflection,lessonTitle:lesson.title,skillSlug:lesson.skillSlug,scoreBoost:0,newStreakCount:stats.streakCount,milestoneReached,unlockedNextLessonTitle}} as const;
     });
-  } catch (error) {
-    console.error("Error submitting reflection:", error);
-    return NextResponse.json(
-      { error: "خطا در ثبت بازتاب تمرین" },
-      500
-    );
-  }
+    if ("error" in result) return privateJson({error:result.error},result.status);
+    return privateJson({...await getFullPlatformState(userId),...result});
+  } catch { return privateJson({error:"خطا در ثبت بازتاب تمرین"},500); }
 }

@@ -31,6 +31,7 @@ export default async function HomePage() {
       mainGoal: rawState.user.mainGoal,
       weeklyTargetDays: rawState.user.weeklyTargetDays,
       weeklyCompletedDays: rawState.user.weeklyCompletedDays,
+      weekDays: rawState.user.weekDays,
       reminderEnabled: rawState.user.reminderEnabled,
       reminderTime: rawState.user.reminderTime,
       streakCount: rawState.user.streakCount,

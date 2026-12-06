@@ -167,6 +167,9 @@ export function LearningPathView({
     setIsPlayingVideo(false);
     setActiveChapterIdx(0);
     setCheckedSteps({});
+    setActionText("");
+    setFeelingText("");
+    setSelfRating(4);
     setErrorMsg("");
   }, [activeLessonId]);
 
@@ -185,7 +188,7 @@ export function LearningPathView({
 
   const handleSubmitReflection = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeLesson) return;
+    if (!activeLesson || submitting) return;
 
     if (actionText.trim().length < 10 || feelingText.trim().length < 8) {
       setErrorMsg(
