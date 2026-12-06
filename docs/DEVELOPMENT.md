@@ -26,3 +26,7 @@
 - Reflections validate input, require unlocked lessons and completed onboarding/assessment; transactional per-account lock, same-day identical submission deduplication, calendar-day streaks and Saturday-start weeks. Scores do not rise from practice alone.
 - Activity is derived from history when reading state. Pilot uses Asia/Tehran; per-user timezone is pending.
 - Corrected API response references, UI error handling and practice-completion wording. Added pure domain tests; integration/build status must be verified separately.
+
+## Fourth increment: skill discovery and CI
+- Added eight-category Persian skill library, search, available-only filtering, and lesson completion links. Only the original three tracks are available; five categories are roadmap placeholders.
+- Added GitHub Actions domain and build checks. Full build depends on registry access and inherited dependency versions. No production release approved.
