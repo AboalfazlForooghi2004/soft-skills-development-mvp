@@ -1,3 +1,5 @@
+import { currentDemoUser } from "@/lib/demo-session";
+import { DemoLogin } from "@/components/DemoLogin";
 import { isDemoEnabled } from "@/lib/demo-policy";
 import React from "react";
 import { getFullPlatformState } from "@/lib/db-seed";
@@ -16,7 +18,9 @@ export default async function HomePage() {
       <p className="mt-2 text-sm">نسخه عمومی هنوز فعال نشده است.</p>
     </main>;
   }
-  const rawState = await getFullPlatformState();
+  const userId = await currentDemoUser();
+  if (!userId) return <DemoLogin />;
+  const rawState = await getFullPlatformState(userId);
 
   const serializedState: PlatformFullState = {
     user: {

@@ -1,143 +1,79 @@
 import { isDemoEnabled, demoUnavailable } from "@/lib/demo-policy";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { getFullPlatformState, ensureSeeded } from "@/lib/db-seed";
-import { toEnglishDigits } from "@/lib/rooyesh-data";
+import { toEnglishDigits, AVATAR_PRESETS } from "@/lib/rooyesh-data";
 import { eq } from "drizzle-orm";
+import { currentDemoUser, startDemoSession, revokeDemoSession, clearDemoCookie, privateJson, sameOrigin } from "@/lib/demo-session";
 
 export async function POST(request: NextRequest) {
   if (!isDemoEnabled()) return demoUnavailable();
+  if (!sameOrigin(request)) return privateJson({error: "درخواست نامعتبر"}, 403);
   try {
-    await ensureSeeded();
-    const body = await request.json();
-    const { action } = body;
-
-    if (action === "verify_otp") {
-      const rawPhone = toEnglishDigits(String(body.phone || "")).trim();
-      if (!/^09\d{9}$/.test(rawPhone) || toEnglishDigits(String(body.code || "")).trim() !== "12345") {
-        return NextResponse.json({ error: "شماره یا کد آزمایشی نامعتبر است." }, { status: 400 });
-      }
-      const isNewOnboardingDemo = Boolean(body.startFreshOnboarding);
-
-      const existing = await db
-        .select()
-        .from(users)
-        .where(eq(users.phone, rawPhone));
-
-      let targetUser = existing[0];
-
-      if (!targetUser) {
-        const [created] = await db
-          .insert(users)
-          .values({
-            phone: rawPhone,
-            name: "کاربر جدید رویش",
-            avatarId: "cypress",
-            mainGoal:
-              "بتونم در جلسات کاری نظرم رو با اعتمادبه‌نفس و بدون استرس بیان کنم",
-            weeklyTargetDays: 4,
-            weeklyCompletedDays: 1,
-            streakCount: 1,
-            longestStreak: 1,
-            daysSinceLastPractice: 0,
-            onboardingCompleted: false,
-            assessmentCompleted: false,
-            commScore: 50,
-            timeScore: 50,
-            eqScore: 50,
-            initialCommScore: 50,
-            initialTimeScore: 50,
-            initialEqScore: 50,
-            recommendedSkillSlug: "communication",
-          })
-          .returning();
-        targetUser = created;
-      } else if (isNewOnboardingDemo) {
-        const [updated] = await db
-          .update(users)
-          .set({
-            onboardingCompleted: false,
-          })
-          .where(eq(users.id, targetUser.id))
-          .returning();
-        targetUser = updated;
-      }
-
-      const state = await getFullPlatformState(targetUser.id);
-      return NextResponse.json({
-        ...state,
-        message: "ورود با موفقیت انجام شد",
-      });
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return privateJson({error: "درخواست نامعتبر"}, 400);
+    if (body.action === "verify_otp") {
+      const phone = toEnglishDigits(String(body.phone || "")).trim();
+      // Reserved synthetic numbers only; the fixed code is NOT real authentication.
+      if (!/^0900000\d{4}$/.test(phone) || toEnglishDigits(String(body.code || "")).trim() !== "12345")
+        return privateJson({error: "از شماره آزمایشی و کد ۱۲۳۴۵ استفاده کنید."}, 400);
+      await ensureSeeded();
+      await db.insert(users).values({
+        phone, name: "کاربر جدید رویش", mainGoal: "", weeklyTargetDays: 4, weeklyCompletedDays: 0,
+        streakCount: 0, longestStreak: 0, daysSinceLastPractice: 0, reminderEnabled: false,
+        onboardingCompleted: false, assessmentCompleted: false,
+        commScore: 0, timeScore: 0, eqScore: 0, initialCommScore: 0, initialTimeScore: 0, initialEqScore: 0,
+        recommendedSkillSlug: "communication",
+      }).onConflictDoNothing({target: users.phone});
+      const [user] = await db.select({id: users.id}).from(users).where(eq(users.phone, phone));
+      if (!user) return privateJson({error: "خطا در ورود"}, 500);
+      const state = await getFullPlatformState(user.id);
+      return startDemoSession(user.id, privateJson(state), request);
     }
-
-    if (action === "complete_onboarding") {
-      const userId = Number(body.userId);
-      const name = String(body.name || "کاربر رویش").trim();
-      const mainGoal = String(
-        body.mainGoal ||
-          "بتونم در جلسات کاری نظرم رو با اعتمادبه‌نفس و بدون استرس بیان کنم"
-      ).trim();
-      const avatarId = String(body.avatarId || "cypress");
-      const weeklyTargetDays = Number(body.weeklyTargetDays || 4);
-
-      await db
-        .update(users)
-        .set({
-          name,
-          mainGoal,
-          avatarId,
-          weeklyTargetDays,
-          onboardingCompleted: true,
-        })
-        .where(eq(users.id, userId));
-
-      const state = await getFullPlatformState(userId);
-      return NextResponse.json({
-        ...state,
-        redirectToAssessment: true,
-      });
+    if (body.action === "logout") {
+      await revokeDemoSession();
+      return clearDemoCookie(privateJson({ok: true}), request);
     }
-
-    if (action === "update_profile") {
-      const userId = Number(body.userId);
-      const updatePatch: Partial<typeof users.$inferInsert> = {};
-
-      if (body.name !== undefined) updatePatch.name = String(body.name).trim();
-      if (body.mainGoal !== undefined)
-        updatePatch.mainGoal = String(body.mainGoal).trim();
-      if (body.avatarId !== undefined) updatePatch.avatarId = String(body.avatarId);
-      if (body.weeklyTargetDays !== undefined)
-        updatePatch.weeklyTargetDays = Number(body.weeklyTargetDays);
-      if (body.reminderEnabled !== undefined)
-        updatePatch.reminderEnabled = Boolean(body.reminderEnabled);
-      if (body.reminderTime !== undefined)
-        updatePatch.reminderTime = String(body.reminderTime);
-      if (body.streakCount !== undefined) {
-        updatePatch.streakCount = Number(body.streakCount);
-        updatePatch.longestStreak = Math.max(
-          Number(body.streakCount),
-          7
-        );
-      }
-      if (body.daysSinceLastPractice !== undefined) {
-        updatePatch.daysSinceLastPractice = Number(body.daysSinceLastPractice);
-      }
-      if (body.weeklyCompletedDays !== undefined) {
-        updatePatch.weeklyCompletedDays = Number(body.weeklyCompletedDays);
-      }
-
-      await db.update(users).set(updatePatch).where(eq(users.id, userId));
-      const state = await getFullPlatformState(userId);
-      return NextResponse.json(state);
+    const userId = await currentDemoUser();
+    if (!userId) return privateJson({error: "ابتدا وارد شوید"}, 401);
+    if (body.userId !== undefined && body.userId !== userId) return privateJson({error: "دسترسی غیرمجاز"}, 403);
+    if (body.action !== "complete_onboarding" && body.action !== "update_profile")
+      return privateJson({error: "عملیات نامعتبر"}, 400);
+    const patch: Partial<typeof users.$inferInsert> = {};
+    if (body.name !== undefined) {
+      if (typeof body.name !== "string" || !body.name.trim() || body.name.trim().length > 120) return privateJson({error: "نام نامعتبر"}, 400);
+      patch.name = body.name.trim();
     }
-
-    return NextResponse.json({ error: "عملیات نامعتبر" }, { status: 400 });
-  } catch (error) {
-    console.error("Error in auth/otp route:", error);
-    return NextResponse.json(
-      { error: "خطا در پردازش درخواست احراز هویت" },
-      { status: 500 }
-    );
+    if (body.mainGoal !== undefined) {
+      if (typeof body.mainGoal !== "string" || body.mainGoal.trim().length > 1000) return privateJson({error: "هدف نامعتبر"}, 400);
+      patch.mainGoal = body.mainGoal.trim();
+    }
+    if (body.avatarId !== undefined) {
+      if (!AVATAR_PRESETS.some(a => a.id === body.avatarId)) return privateJson({error: "آواتار نامعتبر"}, 400);
+      patch.avatarId = body.avatarId;
+    }
+    if (body.weeklyTargetDays !== undefined) {
+      if (!Number.isInteger(body.weeklyTargetDays) || body.weeklyTargetDays < 1 || body.weeklyTargetDays > 7) return privateJson({error: "هدف هفتگی نامعتبر"}, 400);
+      patch.weeklyTargetDays = body.weeklyTargetDays;
+    }
+    if (body.reminderEnabled !== undefined) {
+      if (typeof body.reminderEnabled !== "boolean") return privateJson({error: "یادآوری نامعتبر"}, 400);
+      patch.reminderEnabled = body.reminderEnabled;
+    }
+    if (body.reminderTime !== undefined) {
+      if (typeof body.reminderTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.reminderTime)) return privateJson({error: "زمان نامعتبر"}, 400);
+      patch.reminderTime = body.reminderTime;
+    }
+    if (["streakCount", "longestStreak", "weeklyCompletedDays", "daysSinceLastPractice"].some(key => key in body))
+      return privateJson({error: "شاخص فعالیت فقط توسط سرور تغییر می‌کند"}, 400);
+    if (body.action === "complete_onboarding") {
+      if (!patch.name || !patch.mainGoal || !patch.avatarId || !patch.weeklyTargetDays) return privateJson({error: "اطلاعات ناقص است"}, 400);
+      patch.onboardingCompleted = true;
+    }
+    if (Object.keys(patch).length) await db.update(users).set(patch).where(eq(users.id, userId));
+    return privateJson(await getFullPlatformState(userId));
+  } catch {
+    return privateJson({error: "خطا در پردازش درخواست"}, 500);
   }
 }

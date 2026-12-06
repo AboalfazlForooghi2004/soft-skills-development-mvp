@@ -1,5 +1,6 @@
+import { currentDemoUser, privateJson, sameOrigin } from "@/lib/demo-session";
 import { isDemoEnabled, demoUnavailable } from "@/lib/demo-policy";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import {
   users,
@@ -7,7 +8,7 @@ import {
   userLessonProgress,
   reflections,
 } from "@/db/schema";
-import { getFullPlatformState, ensureSeeded } from "@/lib/db-seed";
+import { getFullPlatformState } from "@/lib/db-seed";
 import {
   generateSmartEncouragement,
   STREAK_MILESTONES,
@@ -16,10 +17,13 @@ import { eq, and } from "drizzle-orm";
 
 export async function POST(request: NextRequest) {
   if (!isDemoEnabled()) return demoUnavailable();
+  if (!sameOrigin(request)) return privateJson({error: "درخواست نامعتبر"}, 403);
   try {
-    await ensureSeeded();
-    const body = await request.json();
-    const userId = Number(body.userId);
+    const userId = await currentDemoUser();
+    if (!userId) return privateJson({error: "ابتدا وارد شوید"}, 401);
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return privateJson({error: "درخواست نامعتبر"}, 400);
+    if (body.userId !== undefined && body.userId !== userId) return privateJson({error: "دسترسی غیرمجاز"}, 403);
     const lessonId = Number(body.lessonId);
     const actionText = String(body.actionText || "").trim();
     const feelingText = String(body.feelingText || "").trim();
@@ -28,14 +32,14 @@ export async function POST(request: NextRequest) {
     if (!actionText || !feelingText) {
       return NextResponse.json(
         { error: "لطفاً هر دو بخش «چه کاری انجام دادید» و «چه احساسی داشتید» را تکمیل کنید." },
-        { status: 400 }
+      400
       );
     }
 
     const foundUsers = await db.select().from(users).where(eq(users.id, userId));
     const user = foundUsers[0];
     if (!user) {
-      return NextResponse.json({ error: "کاربر یافت نشد" }, { status: 404 });
+      return privateJson({ error: "کاربر یافت نشد" }, 404);
     }
 
     const foundLessons = await db
@@ -44,7 +48,7 @@ export async function POST(request: NextRequest) {
       .where(eq(lessons.id, lessonId));
     const lesson = foundLessons[0];
     if (!lesson) {
-      return NextResponse.json({ error: "درس یافت نشد" }, { status: 404 });
+      return privateJson({ error: "درس یافت نشد" }, 404);
     }
 
     const newStreakCount = user.streakCount + 1;
@@ -151,7 +155,7 @@ export async function POST(request: NextRequest) {
 
     const updatedState = await getFullPlatformState(user.id);
 
-    return NextResponse.json({
+    return privateJson({
       ...updatedState,
       celebration: {
         reflection: createdReflection,
@@ -167,7 +171,7 @@ export async function POST(request: NextRequest) {
     console.error("Error submitting reflection:", error);
     return NextResponse.json(
       { error: "خطا در ثبت بازتاب تمرین" },
-      { status: 500 }
+      500
     );
   }
 }

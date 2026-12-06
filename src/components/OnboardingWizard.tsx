@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 interface OnboardingWizardProps {
+  initialUserId: number;
   initialPhone?: string;
   initialName?: string;
   initialGoal?: string;
@@ -32,7 +33,8 @@ interface OnboardingWizardProps {
 }
 
 export function OnboardingWizard({
-  initialPhone = "09123456789",
+  initialUserId,
+  initialPhone = "09000000001",
   initialName = "سارا رادمنش",
   initialGoal = GOAL_PRESETS[0],
   initialAvatarId = "cypress",
@@ -46,7 +48,7 @@ export function OnboardingWizard({
 
   const [phone, setPhone] = useState(initialPhone);
   const [otpCode, setOtpCode] = useState("12345");
-  const [userId, setUserId] = useState<number>(1);
+  const [userId, setUserId] = useState<number>(initialUserId);
   const [name, setName] = useState(initialName);
   const [selectedGoal, setSelectedGoal] = useState(initialGoal);
   const [avatarId, setAvatarId] = useState(initialAvatarId);
@@ -81,7 +83,6 @@ export function OnboardingWizard({
           action: "verify_otp",
           phone: toEnglishDigits(phone),
           code: toEnglishDigits(otpCode),
-          startFreshOnboarding: true,
         }),
       });
       const data = await res.json();

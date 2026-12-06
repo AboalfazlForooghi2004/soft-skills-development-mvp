@@ -1,17 +1,16 @@
 import { db } from "@/db";
-import {
-  users,
-  skills,
-  lessons,
-  userLessonProgress,
-  reflections,
-  assessmentHistory,
-} from "@/db/schema";
+import { users, skills, lessons, userLessonProgress, reflections } from "@/db/schema";
 import { SKILLS_SEED, LESSONS_SEED } from "@/lib/rooyesh-data";
 import { eq, asc, sql } from "drizzle-orm";
+import { isDemoEnabled } from "@/lib/demo-policy";
 
-export async function ensureSeeded() {
-  await db.execute(sql`
+let initialization: Promise<void> | undefined;
+export function ensureSeeded(): Promise<void> {
+  if (!isDemoEnabled()) return Promise.reject(new Error("Demo disabled"));
+  if (!initialization) {
+    initialization = db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(21839101)`);
+  await tx.execute(sql`
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
       phone VARCHAR(20) NOT NULL UNIQUE,
@@ -98,256 +97,41 @@ export async function ensureSeeded() {
       recommended_skill_slug VARCHAR(64) NOT NULL,
       created_at TIMESTAMP NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS demo_sessions (
+      token_hash VARCHAR(64) PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TIMESTAMPTZ NOT NULL
+    );
   `);
 
-  // 1. Check skills
-  const existingSkills = await db.select().from(skills).orderBy(asc(skills.orderIndex));
-  if (existingSkills.length === 0) {
-    await db.insert(skills).values(SKILLS_SEED);
+
+      const existingSkills = await tx.select().from(skills);
+      if (!existingSkills.length) await tx.insert(skills).values(SKILLS_SEED);
+      const existingLessons = await tx.select().from(lessons);
+      if (!existingLessons.length) await tx.insert(lessons).values(LESSONS_SEED);
+    }).catch((error) => { initialization = undefined; throw error; });
   }
-
-  // 2. Check lessons
-  const existingLessons = await db
-    .select()
-    .from(lessons)
-    .orderBy(asc(lessons.skillSlug), asc(lessons.orderIndex));
-
-  let allLessons = existingLessons;
-  if (existingLessons.length === 0) {
-    allLessons = await db.insert(lessons).values(LESSONS_SEED).returning();
-  }
-
-  // 3. Check default user
-  const existingUsers = await db.select().from(users);
-  let activeUser = existingUsers[0];
-
-  if (!activeUser) {
-    const [createdUser] = await db
-      .insert(users)
-      .values({
-        phone: "09123456789",
-        name: "سارا رادمنش",
-        avatarId: "cypress",
-        mainGoal:
-          "بتونم در جلسات کاری نظرم رو با اعتمادبه‌نفس بیان کنم و تمرکزم رو از چک کردن مداوم گوشی پس بگیرم",
-        weeklyTargetDays: 4,
-        weeklyCompletedDays: 3,
-        reminderEnabled: true,
-        reminderTime: "20:30",
-        streakCount: 3,
-        longestStreak: 7,
-        daysSinceLastPractice: 0,
-        onboardingCompleted: true,
-        assessmentCompleted: true,
-        commScore: 68,
-        timeScore: 56,
-        eqScore: 76,
-        initialCommScore: 55,
-        initialTimeScore: 45,
-        initialEqScore: 68,
-        recommendedSkillSlug: "time-focus",
-      })
-      .returning();
-
-    activeUser = createdUser;
-
-    // Seed lesson progress for all 15 lessons
-    const progressRows = allLessons.map((lesson) => {
-      let status = "locked";
-      let lastSelfRating: number | null = null;
-      let completedAt: Date | null = null;
-
-      if (lesson.skillSlug === "communication") {
-        if (lesson.orderIndex === 1) {
-          status = "completed";
-          lastSelfRating = 4;
-          completedAt = new Date(Date.now() - 3 * 86400000);
-        } else if (lesson.orderIndex === 2) {
-          status = "completed";
-          lastSelfRating = 5;
-          completedAt = new Date(Date.now() - 2 * 86400000);
-        } else if (lesson.orderIndex === 3) {
-          status = "in_progress";
-        }
-      } else if (lesson.skillSlug === "time-focus") {
-        if (lesson.orderIndex === 1) {
-          status = "completed";
-          lastSelfRating = 4;
-          completedAt = new Date(Date.now() - 1 * 86400000);
-        } else if (lesson.orderIndex === 2) {
-          status = "in_progress";
-        }
-      } else if (lesson.skillSlug === "emotional-intelligence") {
-        if (lesson.orderIndex === 1) {
-          status = "completed";
-          lastSelfRating = 5;
-          completedAt = new Date(Date.now() - 4 * 86400000);
-        } else if (lesson.orderIndex === 2) {
-          status = "in_progress";
-        }
-      }
-
-      return {
-        userId: activeUser.id,
-        lessonId: lesson.id,
-        skillSlug: lesson.skillSlug,
-        status,
-        lastSelfRating,
-        completedAt,
-      };
-    });
-
-    if (progressRows.length > 0) {
-      await db.insert(userLessonProgress).values(progressRows);
-    }
-
-    // Seed sample reflections
-    const commL1 = allLessons.find(
-      (l) => l.skillSlug === "communication" && l.orderIndex === 1
-    );
-    const commL2 = allLessons.find(
-      (l) => l.skillSlug === "communication" && l.orderIndex === 2
-    );
-    const timeL1 = allLessons.find(
-      (l) => l.skillSlug === "time-focus" && l.orderIndex === 1
-    );
-    const eqL1 = allLessons.find(
-      (l) => l.skillSlug === "emotional-intelligence" && l.orderIndex === 1
-    );
-
-    const sampleReflections = [];
-    if (timeL1) {
-      sampleReflections.push({
-        userId: activeUser.id,
-        lessonId: timeL1.id,
-        skillSlug: "time-focus",
-        lessonTitle: timeL1.title,
-        actionText:
-          "برای نوشتن مستندات طراحی محصول، گوشیم رو گذاشتم داخل کشوی اتاق دیگه و برگه پارکینگ ذهن گذاشتم کنار دستم. ۴ بار ناخودآگاه دستم رفت سمت جای خالی گوشی و هر بار روی کاغذ تیک زدم!",
-        feelingText:
-          "۱۰ دقیقه اول کمی بی‌قرار بودم و ذهنم دنبال بهانه می‌گشت، اما از دقیقه ۱۵ وارد تمرکز عمیق شدم و کاری که دو روز عقب افتاده بود رو کامل بستم. حس سبکی فوق‌العاده‌ای داشتم.",
-        selfRating: 4,
-        aiEncouragement:
-          "عملکرد درخشانی داشتی! امتیاز ۴ نشون می‌ده تونستی در یک موقعیت واقعی بر عادت قبلی غلبه کنی و با تکنیک پارکینگ ذهن تمرکزت رو پس بگیری.",
-        createdAt: new Date(Date.now() - 18 * 3600000),
-      });
-    }
-    if (commL2) {
-      sampleReflections.push({
-        userId: activeUser.id,
-        lessonId: commL2.id,
-        skillSlug: "communication",
-        lessonTitle: commL2.title,
-        actionText:
-          "وقتی همکارم ساعت ۴ عصر ازم خواست اسلایدهای ارائه‌ش رو بازطراحی کنم، به‌جای اینکه طبق عادت بگم «باشه شب انجام می‌دم»، گفتم: «خیلی دوست دارم ارائه‌ت عالی بشه، اما امروز باید تسک اسپرینت خودم رو تحویل بدم؛ فردا ساعت ۱۰ صبح می‌تونم نیم ساعت کامل رو اسلایدهات وقت بذارم.»",
-        feelingText:
-          "اولش ضربان قلبم کمی بالا رفت، ولی وقتی دیدم همکارم خیلی محترمانه قبول کرد و تشکر کرد، فهمیدم ترس از نه گفتن فقط ساخته ذهن خودم بوده!",
-        selfRating: 5,
-        aiEncouragement:
-          "تسلط عالی! امتیاز ۵ نشون می‌ده فرمول مرزبندی محترمانه رو با آگاهی کامل در عمل پیاده کردی و بدون عذاب وجدان از زمانت محافظت کردی.",
-        createdAt: new Date(Date.now() - 42 * 3600000),
-      });
-    }
-    if (commL1) {
-      sampleReflections.push({
-        userId: activeUser.id,
-        lessonId: commL1.id,
-        skillSlug: "communication",
-        lessonTitle: commL1.title,
-        actionText:
-          "در تماس تلفنی با دوستم که از محیط کارش گلایه می‌کرد، هیچ نصیحتی نکردم و وسط حرفش نپریدم. دو بار از جمله «پس اگر درست متوجه شده باشم، بیشتر از ابهام وظایف کلافه‌ای» استفاده کردم.",
-        feelingText:
-          "خیلی جالب بود که چقدر جلوی خودم رو گرفتم تا سریع راه‌حل ندم. در پایان مکالمه دوستم گفت بهترین هم‌صحبتی ای بود که این ماه داشته.",
-        selfRating: 4,
-        aiEncouragement:
-          "گام بسیار ارزشمندی در مهارت ارتباط مؤثر برداشتی! گوش دادن فعال بدون قضاوت، اعتماد عمیقی در روابطت می‌سازه.",
-        createdAt: new Date(Date.now() - 68 * 3600000),
-      });
-    }
-    if (eqL1) {
-      sampleReflections.push({
-        userId: activeUser.id,
-        lessonId: eqL1.id,
-        skillSlug: "emotional-intelligence",
-        lessonTitle: eqL1.title,
-        actionText:
-          "بعد از جلسه نقد طراحی که حس سنگینی داشتم، ۱ دقیقه مکث کردم. دیدم اسم حسم «عصبانیت» نیست، بلکه «ترس از نادیده گرفته شدن زحماتم» و «خستگی جسمی» است.",
-        feelingText:
-          "همین که فهمیدم ریشه حسم کجاست، انقباض شانه‌هام باز شد و تونستم بدون گارد گرفتن فیدبک‌های فنی رو دسته‌بندی کنم.",
-        selfRating: 5,
-        aiEncouragement:
-          "نام‌گذاری دقیق هیجان نقطه شروع خودآگاهی حرفه‌ای است. عالی تونستی لایه زیرین هیجانت رو کشف کنی!",
-        createdAt: new Date(Date.now() - 92 * 3600000),
-      });
-    }
-
-    if (sampleReflections.length > 0) {
-      await db.insert(reflections).values(sampleReflections);
-    }
-
-    // Seed initial assessment history
-    await db.insert(assessmentHistory).values({
-      userId: activeUser.id,
-      commScore: 55,
-      timeScore: 45,
-      eqScore: 68,
-      recommendedSkillSlug: "time-focus",
-    });
-  }
-
-  return activeUser;
+  return initialization;
 }
 
-export async function getFullPlatformState(userId?: number) {
-  const defaultUser = await ensureSeeded();
-  let user = defaultUser;
-
-  if (userId !== undefined) {
-    if (!Number.isSafeInteger(userId) || userId < 1) throw new Error("Invalid user ID");
-    const found = await db.select().from(users).where(eq(users.id, userId));
-    if (!found[0]) throw new Error("User not found");
-    user = found[0];
-  }
-
-  const allSkills = await db.select().from(skills).orderBy(asc(skills.orderIndex));
-  const allLessons = await db
-    .select()
-    .from(lessons)
-    .orderBy(asc(lessons.skillSlug), asc(lessons.orderIndex));
-
-  let progress = await db
-    .select()
-    .from(userLessonProgress)
-    .where(eq(userLessonProgress.userId, user.id));
-
-  // If this user has no lesson progress rows yet, initialize lesson 1 of each skill as in_progress
-  if (progress.length === 0) {
-    const initRows = allLessons.map((lesson) => ({
-      userId: user.id,
-      lessonId: lesson.id,
-      skillSlug: lesson.skillSlug,
-      status: lesson.orderIndex === 1 ? "in_progress" : "locked",
-      lastSelfRating: null,
-      completedAt: null,
-    }));
-    progress = await db.insert(userLessonProgress).values(initRows).returning();
-  }
-
-  const userReflections = await db
-    .select()
-    .from(reflections)
-    .where(eq(reflections.userId, user.id));
-
-  // Sort reflections newest first
-  userReflections.sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
-
-  return {
-    user,
-    skills: allSkills,
-    lessons: allLessons,
-    progress,
-    reflections: userReflections,
-  };
+export async function getFullPlatformState(userId: number) {
+  if (!Number.isSafeInteger(userId) || userId < 1) throw new Error("Invalid user ID");
+  await ensureSeeded();
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(21839102, ${userId})`);
+    const [user] = await tx.select().from(users).where(eq(users.id, userId));
+    if (!user) throw new Error("User not found");
+    const allSkills = await tx.select().from(skills).orderBy(asc(skills.orderIndex));
+    const allLessons = await tx.select().from(lessons).orderBy(asc(lessons.skillSlug), asc(lessons.orderIndex));
+    let progress = await tx.select().from(userLessonProgress).where(eq(userLessonProgress.userId, userId));
+    if (!progress.length && allLessons.length) {
+      progress = await tx.insert(userLessonProgress).values(allLessons.map(lesson => ({
+        userId, lessonId: lesson.id, skillSlug: lesson.skillSlug,
+        status: lesson.orderIndex === 1 ? "in_progress" : "locked",
+      }))).returning();
+    }
+    const userReflections = await tx.select().from(reflections).where(eq(reflections.userId, userId));
+    userReflections.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return { user, skills: allSkills, lessons: allLessons, progress, reflections: userReflections };
+  });
 }

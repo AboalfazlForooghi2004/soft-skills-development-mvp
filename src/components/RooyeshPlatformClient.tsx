@@ -87,7 +87,7 @@ export function RooyeshPlatformClient({
 
   const [activeTab, setActiveTab] = useState<
     "dashboard" | "paths" | "assessment" | "profile" | "onboarding"
-  >("dashboard");
+  >(!initialState.user.onboardingCompleted ? "onboarding" : !initialState.user.assessmentCompleted ? "assessment" : "dashboard");
 
   const [selectedSkillSlug, setSelectedSkillSlug] = useState<
     "communication" | "time-focus" | "emotional-intelligence"
@@ -103,7 +103,7 @@ export function RooyeshPlatformClient({
     useState<CelebrationData | null>(null);
   const [selectedMilestoneModal, setSelectedMilestoneModal] =
     useState<StreakMilestone | null>(null);
-  const [simLoading, setSimLoading] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   const { user, skills, lessons, progress, reflections } = platformState;
 
@@ -150,37 +150,12 @@ export function RooyeshPlatformClient({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleSimulateState = async (patch: {
-    streakCount?: number;
-    daysSinceLastPractice?: number;
-    weeklyCompletedDays?: number;
-  }) => {
-    setSimLoading(true);
+  const logout = async () => {
     try {
-      const res = await fetch("/api/auth/otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "update_profile",
-          userId: user.id,
-          ...patch,
-        }),
-      });
-      const data = await res.json();
-      if (data?.user) {
-        setPlatformState(data);
-        if (patch.streakCount && [3, 7, 14].includes(patch.streakCount)) {
-          const ms = STREAK_MILESTONES.find(
-            (m) => m.days === patch.streakCount
-          );
-          if (ms) setSelectedMilestoneModal(ms);
-        }
-      }
-    } catch (err) {
-      console.error("Failed to simulate state:", err);
-    } finally {
-      setSimLoading(false);
-    }
+      const res = await fetch("/api/auth/otp", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action:"logout"}) });
+      if (!res.ok) throw new Error("Logout failed");
+      window.location.reload();
+    } catch { setLogoutError("خروج ناموفق بود. دوباره تلاش کنید."); }
   };
 
   const weeklyPct = Math.min(
@@ -205,12 +180,13 @@ export function RooyeshPlatformClient({
     return (
       <div className="min-h-screen bg-[#FAF8F5] pb-16">
         <OnboardingWizard
+          initialUserId={user.id}
           initialPhone={user.phone}
           initialName={user.name}
           initialGoal={user.mainGoal}
           initialAvatarId={user.avatarId}
-          startAtStep="phone"
-          onCancel={() => setActiveTab("dashboard")}
+          startAtStep="step1"
+          onCancel={user.onboardingCompleted ? () => setActiveTab("dashboard") : undefined}
           onCompletedToAssessment={(updated: unknown) => {
             const st = updated as PlatformFullState;
             if (st?.user) {
@@ -300,12 +276,12 @@ export function RooyeshPlatformClient({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setActiveTab("onboarding")}
+              onClick={logout}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#146C54]/25 bg-[#ECFDF5] px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold text-[#146C54] transition hover:bg-[#D1FAE5]"
-              title="مشاهده فلو ورود با OTP و آنبوردینگ ۴ مرحله‌ای"
+              title="خروج از حساب آزمایشی"
             >
               <LogIn className="h-3.5 w-3.5" />
-              <span>تجربه ورود / آنبوردینگ</span>
+              <span>خروج</span>
             </button>
 
             <div className="flex items-center gap-1 rounded-xl border border-[#D97736]/30 bg-[#FFF7ED] px-2.5 py-1.5 text-xs font-extrabold text-[#D97736]">
@@ -324,96 +300,7 @@ export function RooyeshPlatformClient({
             </button>
           </div>
         </div>
-
-        {/* Interactive Demo Scenario Switcher Strip (for instant testing of Onboarding, Streak 3/7/14, and Compassionate Absence Banner) */}
-        <div className="border-t border-[#18221F]/5 bg-[#F3EFE6]/80 px-3.5 py-2">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span className="font-bold text-[#52605B]">
-              ⚡ پنل تست سریع وضعیت‌های انگیزشی و تجربه کاربری:
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                disabled={simLoading}
-                onClick={() => setActiveTab("onboarding")}
-                className="rounded-lg border border-[#146C54]/30 bg-white px-2.5 py-1 font-bold text-[#146C54] hover:bg-[#ECFDF5]"
-              >
-                ۱. فلو ورود OTP + آنبوردینگ
-              </button>
-              <button
-                type="button"
-                disabled={simLoading}
-                onClick={() =>
-                  handleSimulateState({
-                    streakCount: 3,
-                    daysSinceLastPractice: 0,
-                    weeklyCompletedDays: 3,
-                  })
-                }
-                className={`rounded-lg border px-2.5 py-1 font-bold transition ${
-                  user.streakCount === 3 && user.daysSinceLastPractice === 0
-                    ? "border-[#D97736] bg-[#D97736] text-white"
-                    : "border-[#18221F]/10 bg-white text-[#18221F] hover:bg-[#FFF7ED]"
-                }`}
-              >
-                🔥 استریک ۳ روزه
-              </button>
-              <button
-                type="button"
-                disabled={simLoading}
-                onClick={() =>
-                  handleSimulateState({
-                    streakCount: 7,
-                    daysSinceLastPractice: 0,
-                    weeklyCompletedDays: 4,
-                  })
-                }
-                className={`rounded-lg border px-2.5 py-1 font-bold transition ${
-                  user.streakCount === 7 && user.daysSinceLastPractice === 0
-                    ? "border-[#D97736] bg-[#D97736] text-white"
-                    : "border-[#18221F]/10 bg-white text-[#18221F] hover:bg-[#FFF7ED]"
-                }`}
-              >
-                🔥🔥 استریک ۷ روزه
-              </button>
-              <button
-                type="button"
-                disabled={simLoading}
-                onClick={() =>
-                  handleSimulateState({
-                    streakCount: 14,
-                    daysSinceLastPractice: 0,
-                    weeklyCompletedDays: 5,
-                  })
-                }
-                className={`rounded-lg border px-2.5 py-1 font-bold transition ${
-                  user.streakCount === 14 && user.daysSinceLastPractice === 0
-                    ? "border-[#D97736] bg-[#D97736] text-white"
-                    : "border-[#18221F]/10 bg-white text-[#18221F] hover:bg-[#FFF7ED]"
-                }`}
-              >
-                👑 استریک ۱۴ روزه
-              </button>
-              <button
-                type="button"
-                disabled={simLoading}
-                onClick={() =>
-                  handleSimulateState({
-                    daysSinceLastPractice:
-                      user.daysSinceLastPractice >= 3 ? 0 : 4,
-                  })
-                }
-                className={`rounded-lg border px-2.5 py-1 font-bold transition ${
-                  user.daysSinceLastPractice >= 3
-                    ? "border-[#146C54] bg-[#146C54] text-white"
-                    : "border-[#18221F]/10 bg-white text-[#18221F] hover:bg-[#ECFDF5]"
-                }`}
-              >
-                🌱 شبیه‌سازی غیبت ۴ روزه (پیام دلسوزانه)
-              </button>
-            </div>
-          </div>
-        </div>
+        {logoutError && <p role="alert" className="text-center text-sm text-red-700">{logoutError}</p>}
       </header>
 
       {/* Main Container */}
@@ -452,7 +339,6 @@ export function RooyeshPlatformClient({
                   <button
                     type="button"
                     onClick={() => {
-                      handleSimulateState({ daysSinceLastPractice: 0 });
                       handleOpenLesson(
                         todayLesson.skillSlug as
                           | "communication"

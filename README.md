@@ -19,3 +19,6 @@ npm run lint
 npm run build
 ```
 Dependency lockfile and execution verification are pending. Do not deploy the legacy demo as a public service. Real authentication, authorization, privacy controls, and database migrations are release blockers.
+
+### Session-based local demo
+Use synthetic numbers `09000000001` through `09000009999` with the fixed demo code. No SMS is sent. The demo uses an expiring HttpOnly session cookie, and state/profile/assessment/reflection routes derive the account from it. Production stays disabled. Use a disposable demo database; existing demo rows are not migrated.

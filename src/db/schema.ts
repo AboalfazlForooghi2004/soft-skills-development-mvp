@@ -105,3 +105,10 @@ export const assessmentHistory = pgTable("assessment_history", {
   recommendedSkillSlug: varchar("recommended_skill_slug", { length: 64 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+// Local demo sessions; raw tokens are never persisted.
+export const demoSessions = pgTable("demo_sessions", {
+  tokenHash: varchar("token_hash", { length: 64 }).primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
