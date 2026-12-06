@@ -30,3 +30,7 @@
 ## Fourth increment: skill discovery and CI
 - Added eight-category Persian skill library, search, available-only filtering, and lesson completion links. Only the original three tracks are available; five categories are roadmap placeholders.
 - Added GitHub Actions domain and build checks. Full build depends on registry access and inherited dependency versions. No production release approved.
+
+## Fifth increment — personalized learning
+- Added six explicit goal modes, persisted per account, alongside the free-text personal goal. A deterministic planner prioritizes goal-relevant tracks, then lower self-assessment scores; recommends only unlocked lessons. No claim of validated adaptive intelligence. Existing three tracks remain the scope.
+- Added growth-plan view, server-side goal allowlist, additive local schema change and planner tests.

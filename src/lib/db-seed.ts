@@ -37,6 +37,7 @@ export function ensureSeeded(): Promise<void> {
       created_at TIMESTAMP NOT NULL DEFAULT NOW()
     );
 
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS growth_goal_id VARCHAR(32) NOT NULL DEFAULT 'balanced';
     CREATE TABLE IF NOT EXISTS skills (
       id SERIAL PRIMARY KEY,
       slug VARCHAR(64) NOT NULL UNIQUE,

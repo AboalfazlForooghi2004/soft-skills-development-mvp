@@ -29,6 +29,7 @@ export default async function HomePage() {
       name: rawState.user.name,
       avatarId: rawState.user.avatarId,
       mainGoal: rawState.user.mainGoal,
+      growthGoalId: rawState.user.growthGoalId,
       weeklyTargetDays: rawState.user.weeklyTargetDays,
       weeklyCompletedDays: rawState.user.weeklyCompletedDays,
       weekDays: rawState.user.weekDays,

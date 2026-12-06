@@ -1,3 +1,4 @@
+import { isGoalId } from "@/lib/domain/learning-plan";
 import { isDemoEnabled, demoUnavailable } from "@/lib/demo-policy";
 import { NextRequest } from "next/server";
 import { db } from "@/db";
@@ -52,6 +53,10 @@ export async function POST(request: NextRequest) {
     if (body.avatarId !== undefined) {
       if (!AVATAR_PRESETS.some(a => a.id === body.avatarId)) return privateJson({error: "آواتار نامعتبر"}, 400);
       patch.avatarId = body.avatarId;
+    }
+    if (body.growthGoalId !== undefined) {
+      if (!isGoalId(body.growthGoalId)) return privateJson({error:"هدف مسیر نامعتبر"},400);
+      patch.growthGoalId = body.growthGoalId;
     }
     if (body.weeklyTargetDays !== undefined) {
       if (!Number.isInteger(body.weeklyTargetDays) || body.weeklyTargetDays < 1 || body.weeklyTargetDays > 7) return privateJson({error: "هدف هفتگی نامعتبر"}, 400);

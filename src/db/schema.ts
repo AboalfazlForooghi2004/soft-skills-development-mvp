@@ -23,6 +23,7 @@ export const users = pgTable("users", {
   mainGoal: text("main_goal")
     .notNull()
     .default("بتونم در جلسات کاری نظرم رو با اعتمادبه‌نفس و بدون استرس بیان کنم"),
+  growthGoalId: varchar("growth_goal_id", {length: 32}).notNull().default("balanced"),
   weeklyTargetDays: integer("weekly_target_days").notNull().default(4),
   weeklyCompletedDays: integer("weekly_completed_days").notNull().default(3),
   reminderEnabled: boolean("reminder_enabled").notNull().default(true),
