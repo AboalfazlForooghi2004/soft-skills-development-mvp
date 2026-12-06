@@ -1,0 +1,21 @@
+# Rooyesh | رویش
+پلتفرم فارسی توسعه مهارت‌های نرم — V2 در حال توسعه
+
+[سند تعریف محصول](docs/PRD-v2.fa.md) · [وضعیت توسعه](docs/DEVELOPMENT.md)
+
+## Local development (isolated demo only)
+Requires Node.js 22+, npm and Docker Compose.
+```bash
+cp .env.example .env.local
+docker compose up -d --wait
+npm install
+npm run dev -- --hostname 127.0.0.1
+```
+Open http://127.0.0.1:3000. Use only synthetic data in the local database. Demo OTP: 12345 (not real authentication). Do not expose this development server or database publicly. Production builds deliberately disable legacy demo data routes and show a holding page.
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
+Dependency lockfile and execution verification are pending. Do not deploy the legacy demo as a public service. Real authentication, authorization, privacy controls, and database migrations are release blockers.

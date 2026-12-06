@@ -1,3 +1,4 @@
+import { isDemoEnabled, demoUnavailable } from "@/lib/demo-policy";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -6,13 +7,17 @@ import { toEnglishDigits } from "@/lib/rooyesh-data";
 import { eq } from "drizzle-orm";
 
 export async function POST(request: NextRequest) {
+  if (!isDemoEnabled()) return demoUnavailable();
   try {
     await ensureSeeded();
     const body = await request.json();
     const { action } = body;
 
     if (action === "verify_otp") {
-      const rawPhone = toEnglishDigits(String(body.phone || "09123456789")).trim();
+      const rawPhone = toEnglishDigits(String(body.phone || "")).trim();
+      if (!/^09\d{9}$/.test(rawPhone) || toEnglishDigits(String(body.code || "")).trim() !== "12345") {
+        return NextResponse.json({ error: "شماره یا کد آزمایشی نامعتبر است." }, { status: 400 });
+      }
       const isNewOnboardingDemo = Boolean(body.startFreshOnboarding);
 
       const existing = await db

@@ -1,3 +1,4 @@
+import { isDemoEnabled } from "@/lib/demo-policy";
 import React from "react";
 import { getFullPlatformState } from "@/lib/db-seed";
 import {
@@ -8,6 +9,13 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  if (!isDemoEnabled()) {
+    return <main className="mx-auto max-w-xl p-8 text-center">
+      <h1 className="text-3xl font-bold text-[#146C54]">رویش</h1>
+      <p className="mt-4">پلتفرم توسعه مهارت‌های نرم</p>
+      <p className="mt-2 text-sm">نسخه عمومی هنوز فعال نشده است.</p>
+    </main>;
+  }
   const rawState = await getFullPlatformState();
 
   const serializedState: PlatformFullState = {

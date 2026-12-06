@@ -1,3 +1,4 @@
+import { isDemoEnabled, demoUnavailable } from "@/lib/demo-policy";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users, assessmentHistory } from "@/db/schema";
@@ -5,6 +6,7 @@ import { getFullPlatformState, ensureSeeded } from "@/lib/db-seed";
 import { eq } from "drizzle-orm";
 
 export async function POST(request: NextRequest) {
+  if (!isDemoEnabled()) return demoUnavailable();
   try {
     await ensureSeeded();
     const body = await request.json();

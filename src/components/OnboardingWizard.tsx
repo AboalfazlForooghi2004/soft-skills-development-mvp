@@ -80,10 +80,15 @@ export function OnboardingWizard({
         body: JSON.stringify({
           action: "verify_otp",
           phone: toEnglishDigits(phone),
+          code: toEnglishDigits(otpCode),
           startFreshOnboarding: true,
         }),
       });
       const data = await res.json();
+      if (!res.ok || !data?.user?.id) {
+        setErrorMsg(data?.error || "ورود ناموفق بود.");
+        return;
+      }
       if (data?.user?.id) {
         setUserId(data.user.id);
         if (data.user.name && data.user.name !== "کاربر جدید رویش") {
@@ -115,6 +120,10 @@ export function OnboardingWizard({
         }),
       });
       const data = await res.json();
+      if (!res.ok || !data?.user?.id) {
+        setErrorMsg(data?.error || "ذخیره اطلاعات ناموفق بود.");
+        return;
+      }
       onCompletedToAssessment(data);
     } catch {
       setErrorMsg("خطا در ذخیره اطلاعات آنبوردینگ.");

@@ -302,11 +302,11 @@ export async function getFullPlatformState(userId?: number) {
   const defaultUser = await ensureSeeded();
   let user = defaultUser;
 
-  if (userId) {
+  if (userId !== undefined) {
+    if (!Number.isSafeInteger(userId) || userId < 1) throw new Error("Invalid user ID");
     const found = await db.select().from(users).where(eq(users.id, userId));
-    if (found[0]) {
-      user = found[0];
-    }
+    if (!found[0]) throw new Error("User not found");
+    user = found[0];
   }
 
   const allSkills = await db.select().from(skills).orderBy(asc(skills.orderIndex));

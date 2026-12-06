@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: rooyesh
+      POSTGRES_PASSWORD: rooyesh_local
+      POSTGRES_DB: rooyesh_demo
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - rooyesh-demo-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rooyesh -d rooyesh_demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  rooyesh-demo-db:

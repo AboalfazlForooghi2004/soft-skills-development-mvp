@@ -1,3 +1,4 @@
+import { isDemoEnabled, demoUnavailable } from "@/lib/demo-policy";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import {
@@ -14,6 +15,7 @@ import {
 import { eq, and } from "drizzle-orm";
 
 export async function POST(request: NextRequest) {
+  if (!isDemoEnabled()) return demoUnavailable();
   try {
     await ensureSeeded();
     const body = await request.json();
@@ -134,23 +136,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Increase skill score (+4 to +6 points)
-    const scoreBoost = selfRating >= 4 ? 6 : 4;
+    // Practice is activity evidence, not proof of competence.
+    const scoreBoost = 0;
     const userUpdate: Partial<typeof users.$inferInsert> = {
       streakCount: newStreakCount,
       longestStreak: newLongestStreak,
       weeklyCompletedDays: newWeeklyCompleted,
       daysSinceLastPractice: 0,
     };
-
-    if (lesson.skillSlug === "communication") {
-      userUpdate.commScore = Math.min(100, user.commScore + scoreBoost);
-    } else if (lesson.skillSlug === "time-focus") {
-      userUpdate.timeScore = Math.min(100, user.timeScore + scoreBoost);
-    } else if (lesson.skillSlug === "emotional-intelligence") {
-      userUpdate.eqScore = Math.min(100, user.eqScore + scoreBoost);
-    }
-
     await db.update(users).set(userUpdate).where(eq(users.id, user.id));
 
     const milestoneReached =

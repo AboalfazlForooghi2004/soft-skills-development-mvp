@@ -1,5 +1,5 @@
 {
-  "name": "nextjs-postgresql-template",
+  "name": "rooyesh",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -29,5 +29,6 @@
     "postcss": "8.5.23",
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3"
-  }
+  },
+  "version": "0.2.0-dev"
 }
