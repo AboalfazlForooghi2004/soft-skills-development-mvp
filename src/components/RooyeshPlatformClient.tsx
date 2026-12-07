@@ -1,5 +1,6 @@
 "use client";
 
+import { CoachView } from "@/components/CoachView";
 import { PracticeLab } from "@/components/PracticeLab";
 import { GrowthPlan } from "@/components/GrowthPlan";
 import { SkillLibrary } from "@/components/SkillLibrary";
@@ -92,7 +93,7 @@ export function RooyeshPlatformClient({
     useState<PlatformFullState>(initialState);
 
   const [activeTab, setActiveTab] = useState<
-    "dashboard" | "paths" | "assessment" | "profile" | "onboarding" | "library" | "growth" | "practice"
+    "dashboard" | "paths" | "assessment" | "profile" | "onboarding" | "library" | "growth" | "practice" | "coach"
   >(!initialState.user.onboardingCompleted ? "onboarding" : !initialState.user.assessmentCompleted ? "assessment" : "dashboard");
 
   const [selectedSkillSlug, setSelectedSkillSlug] = useState<
@@ -245,6 +246,7 @@ export function RooyeshPlatformClient({
               { id: "paths", label: "مسیرهای یادگیری و تمرین", icon: BookOpen },
               { id: "growth", label: "مسیر من", icon: Target },
               { id: "practice", label: "تمرینگاه", icon: Sparkles },
+              { id: "coach", label: "مربی", icon: HeartHandshake },
               { id: "library", label: "مهارت‌ها", icon: Compass },
               { id: "assessment", label: "آزمون سطح‌سنجی", icon: Compass },
               {
@@ -267,6 +269,7 @@ export function RooyeshPlatformClient({
                         | "library"
                         | "growth"
                         | "practice"
+                        | "coach"
                         | "assessment"
                         | "profile"
                     )
@@ -877,6 +880,7 @@ export function RooyeshPlatformClient({
         )}
 
         {/* ================= TAB 2: LEARNING PATHS & LESSON STUDIO ================= */}
+        {activeTab === "coach" && <CoachView enabled={user.assessmentCompleted} />}
         {activeTab === "practice" && <PracticeLab enabled={user.assessmentCompleted} />}
         {activeTab === "growth" && <GrowthPlan state={platformState} onUpdated={setPlatformState} onOpen={handleOpenLesson} />}
         {activeTab === "library" && <SkillLibrary skills={skills} lessons={lessons} progress={progress} onOpen={slug => handleOpenLesson(slug as "communication" | "time-focus" | "emotional-intelligence")} />}
@@ -947,12 +951,13 @@ export function RooyeshPlatformClient({
         className="fixed bottom-0 right-0 left-0 z-40 border-t border-[#18221F]/10 bg-white/95 px-2 py-1.5 backdrop-blur-md lg:hidden"
         aria-label="ناوبری پایین موبایل"
       >
-        <div className="mx-auto grid max-w-md grid-cols-7 gap-1">
+        <div className="mx-auto grid max-w-md grid-cols-8 gap-1">
           {[
             { id: "dashboard", label: "داشبورد", icon: Home },
             { id: "paths", label: "مسیر و تمرین", icon: BookOpen },
               { id: "growth", label: "مسیر من", icon: Target },
               { id: "practice", label: "تمرینگاه", icon: Sparkles },
+              { id: "coach", label: "مربی", icon: HeartHandshake },
               { id: "library", label: "مهارت‌ها", icon: Compass },
             { id: "assessment", label: "آزمون رادار", icon: Compass },
             { id: "profile", label: "پروفایل", icon: User },
@@ -971,6 +976,7 @@ export function RooyeshPlatformClient({
                         | "library"
                         | "growth"
                         | "practice"
+                        | "coach"
                       | "assessment"
                       | "profile"
                   );

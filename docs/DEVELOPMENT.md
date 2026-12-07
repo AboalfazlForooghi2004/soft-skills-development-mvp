@@ -41,3 +41,6 @@
 
 ## Seventh increment — scenario CMS
 - DB-backed scenario revisions, draft/review/published/archived state machine, local allowlisted admin API and JSON editor at /admin/content. One published revision per scenario, replacement archives old version, stale edits rejected. Learners receive only published scenarios; attempts record revision and feedback. Seeded original scenarios at v1. The admin role is only a local demo allowlist, not production RBAC. CMS for lessons and taxonomy remains pending.
+
+## Eighth increment — text coach
+- Three roleplay scenarios, bounded multi-turn conversation, session-owned history and deletion, authored guidance without API keys, optional Gemini adapter with consent, timeout and structured output validation. No competence scoring or voice. Provider errors are explicit, not disguised as AI feedback. Production and live provider verification remain blocked. Six learner replies maximum per conversation.

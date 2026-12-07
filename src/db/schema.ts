@@ -1,3 +1,4 @@
+import type { CoachMessage, CoachTurn } from "@/lib/domain/coach";
 import type { Scenario } from "@/lib/domain/practice";
 import {
   pgTable,
@@ -136,3 +137,10 @@ export const scenarioVersions=pgTable("scenario_versions",{
  changedBy:integer("changed_by").references(()=>users.id,{onDelete:"set null"}),
  updatedAt:timestamp("updated_at",{withTimezone:true}).defaultNow().notNull(),
 },t=>[uniqueIndex("scenario_versions_identity").on(t.scenarioId,t.version)]);
+
+export const coachSessions=pgTable("coach_sessions",{
+ id:serial("id").primaryKey(),userId:integer("user_id").notNull().references(()=>users.id,{onDelete:"cascade"}),
+ scenarioId:varchar("scenario_id",{length:64}).notNull(),messages:jsonb("messages").$type<CoachMessage[]>().notNull(),
+ feedback:jsonb("feedback").$type<CoachTurn>().notNull(),source:varchar("source",{length:16}).notNull(),
+ createdAt:timestamp("created_at",{withTimezone:true}).defaultNow().notNull(),updatedAt:timestamp("updated_at",{withTimezone:true}).defaultNow().notNull()
+});
