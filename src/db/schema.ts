@@ -144,3 +144,10 @@ export const coachSessions=pgTable("coach_sessions",{
  feedback:jsonb("feedback").$type<CoachTurn>().notNull(),source:varchar("source",{length:16}).notNull(),
  createdAt:timestamp("created_at",{withTimezone:true}).defaultNow().notNull(),updatedAt:timestamp("updated_at",{withTimezone:true}).defaultNow().notNull()
 });
+
+export const challengeEntries=pgTable("challenge_entries",{
+ id:serial("id").primaryKey(),userId:integer("user_id").notNull().references(()=>users.id,{onDelete:"cascade"}),
+ challengeId:varchar("challenge_id",{length:64}).notNull(),status:varchar("status",{length:16}).notNull(),
+ evidence:text("evidence"),startedAt:timestamp("started_at",{withTimezone:true}).defaultNow().notNull(),
+ completedAt:timestamp("completed_at",{withTimezone:true}),
+},t=>[uniqueIndex("challenge_entries_user_challenge").on(t.userId,t.challengeId)]);

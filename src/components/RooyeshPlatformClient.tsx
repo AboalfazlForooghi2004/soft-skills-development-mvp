@@ -2,7 +2,7 @@
 
 import { CoachView } from "@/components/CoachView";
 import { PracticeLab } from "@/components/PracticeLab";
-import { GrowthPlan } from "@/components/GrowthPlan";
+import { GrowthExperience } from "@/components/GrowthExperience";
 import { SkillLibrary } from "@/components/SkillLibrary";
 
 import React, { useState } from "react";
@@ -882,7 +882,7 @@ export function RooyeshPlatformClient({
         {/* ================= TAB 2: LEARNING PATHS & LESSON STUDIO ================= */}
         {activeTab === "coach" && <CoachView enabled={user.assessmentCompleted} />}
         {activeTab === "practice" && <PracticeLab enabled={user.assessmentCompleted} />}
-        {activeTab === "growth" && <GrowthPlan state={platformState} onUpdated={setPlatformState} onOpen={handleOpenLesson} />}
+        {activeTab === "growth" && <GrowthExperience state={platformState} onUpdated={setPlatformState} onOpen={handleOpenLesson} />}
         {activeTab === "library" && <SkillLibrary skills={skills} lessons={lessons} progress={progress} onOpen={slug => handleOpenLesson(slug as "communication" | "time-focus" | "emotional-intelligence")} />}
         {activeTab === "paths" && (
           <LearningPathView

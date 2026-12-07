@@ -115,6 +115,13 @@ export function ensureSeeded(): Promise<void> {
     CREATE UNIQUE INDEX IF NOT EXISTS scenario_versions_identity ON scenario_versions(scenario_id,version);
     CREATE UNIQUE INDEX IF NOT EXISTS scenario_one_published ON scenario_versions(scenario_id) WHERE status='published';
     CREATE INDEX IF NOT EXISTS practice_attempts_user_idx ON practice_attempts(user_id, created_at);
+    CREATE TABLE IF NOT EXISTS challenge_entries (
+      id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      challenge_id VARCHAR(64) NOT NULL, status VARCHAR(16) NOT NULL CHECK(status IN ('started','completed')),
+      evidence TEXT, started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), completed_at TIMESTAMPTZ,
+      CONSTRAINT challenge_entries_completion CHECK((status='started' AND evidence IS NULL AND completed_at IS NULL) OR (status='completed' AND evidence IS NOT NULL AND completed_at IS NOT NULL))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS challenge_entries_user_challenge ON challenge_entries(user_id,challenge_id);
     CREATE TABLE IF NOT EXISTS coach_sessions (
       id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       scenario_id VARCHAR(64) NOT NULL, messages JSONB NOT NULL, feedback JSONB NOT NULL,

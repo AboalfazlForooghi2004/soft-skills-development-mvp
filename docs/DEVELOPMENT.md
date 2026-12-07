@@ -44,3 +44,8 @@
 
 ## Eighth increment — text coach
 - Three roleplay scenarios, bounded multi-turn conversation, session-owned history and deletion, authored guidance without API keys, optional Gemini adapter with consent, timeout and structured output validation. No competence scoring or voice. Provider errors are explicit, not disguised as AI feedback. Production and live provider verification remain blocked. Six learner replies maximum per conversation.
+
+## Ninth increment — growth experience
+- Added Skill DNA report using ordered assessment history, unique completed lessons, reflection counts and separate practice/coach/challenge activity totals. No manufactured scores, clinical interpretation, or combined competence index. Latest 30 assessment entries displayed.
+- Added five authored real-world challenges with account-owned start/complete/delete flow, required self-reported evidence and database uniqueness. No competence or streak changes. Added tabs within existing growth area, rather than another main navigation item.
+- Reset external-coach consent after a successful turn. Tests added for evidence bounds, transitions, dates and analytics; browser/database integration and live provider tests remain pending.

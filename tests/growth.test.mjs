@@ -1,0 +1,10 @@
+import {test} from "node:test";import assert from "node:assert/strict";
+import {buildSkillProfile,countRecentDays} from "../src/lib/domain/growth-analytics.ts";
+import {challengeTransition,parseEvidence,challenges} from "../src/lib/domain/challenges.ts";
+const base={assessments:[],lessons:[{id:1,skillSlug:"communication"},{id:2,skillSlug:"communication"}],progress:[{lessonId:1,status:"completed"},{lessonId:1,status:"completed"}],reflections:[{skillSlug:"communication"}]};
+test("empty assessments do not manufacture a skill score",()=>{const s=buildSkillProfile(base)[0];assert.equal(s.latest,null);assert.equal(s.change,null);assert.equal(s.completed,1);assert.equal(s.reflections,1)});
+test("chronological self-assessment comparison is separate from lessons",()=>{const first={createdAt:"2026-01-01",commScore:40,timeScore:60,eqScore:80};const last={createdAt:"2026-01-02",commScore:55,timeScore:50,eqScore:80};const s=buildSkillProfile({...base,assessments:[last,first]})[0];assert.equal(s.baseline,40);assert.equal(s.latest,55);assert.equal(s.change,15);assert.equal(s.completed,1)});
+test("single assessment is not a trend",()=>assert.equal(buildSkillProfile({...base,assessments:[{createdAt:"2026-01-01",commScore:50,timeScore:50,eqScore:50}]})[0].change,null));
+test("recent activity uses unique days and excludes future",()=>assert.equal(countRecentDays([1,1,2,30,31,32],31,30),3));
+test("challenge workflow rejects skipping and repeated completion",()=>{assert.equal(challengeTransition(null,"complete"),null);assert.equal(challengeTransition(null,"start"),"started");assert.equal(challengeTransition("started","complete"),"completed");assert.equal(challengeTransition("completed","complete"),null)});
+test("challenge evidence bounds and unique ids",()=>{assert.equal(parseEvidence("short"),null);assert.equal(parseEvidence("x".repeat(2001)),null);assert.equal(parseEvidence("x".repeat(20)),"x".repeat(20));assert.equal(new Set(challenges.map(c=>c.id)).size,challenges.length)});

@@ -32,3 +32,6 @@ Set `ROOYESH_DEMO_CONTENT_ADMIN_PHONES=09000000001` in `.env.local` only for an 
 
 ### Text coach (local prototype)
 The Coach tab works without API keys using explicitly labeled authored guidance. Optional Gemini mode requires `ROOYESH_COACH_PROVIDER=gemini`, `GEMINI_API_KEY`, and `GEMINI_MODEL` in `.env.local`; the user must opt in before each external submission. Only synthetic conversations are allowed in this demo. History is session-owned and deletable locally; deletion does not delete data previously sent to the provider. No live provider validation yet.
+
+### Growth experience
+Open «مسیر من» to switch between the personalized plan, Skill DNA report and five real-life challenges. Reports use account-owned data, separate self-assessment from activity, and show no score when evidence is missing. Challenges are self-reported, can be deleted, and do not inflate skill or streak scores. The report shows only the latest 30 assessment rows, while baseline and counts use all history.
