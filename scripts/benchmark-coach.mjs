@@ -20,7 +20,7 @@ export async function runBenchmark({coach,wait=delay,clock=()=>performance.now()
   if(results.length)await wait(10100);
   const started=clock();
   const outcome=await coach.evaluate({scenarioId:item.scenarioId,turn:item.turn,answer:item.answer,consent:true});
-  results.push({...item,status:outcome.status,latencyMs:Math.round(clock()-started),feedback:outcome.status===200?outcome.result.feedback:null,error:outcome.error??null,usage:outcome.usage??null,baselineLatencyMs:baselineMs[item.id]});
+  results.push({...item,status:outcome.status,latencyMs:Math.round(clock()-started),feedback:outcome.status===200?outcome.result.feedback:null,error:outcome.error??null,usage:outcome.usage??null,diagnostics:outcome.diagnostics??null,baselineLatencyMs:baselineMs[item.id]});
   await checkpoint(report());
   // Stop after any failed call; do not retry or consume additional quota.
   if(outcome.status!==200)break;
@@ -33,6 +33,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
   const result=await runBenchmark({coach,checkpoint:report=>writeFile("coach-benchmark.json",JSON.stringify(report,null,2)+"\n")});
   await writeFile("coach-benchmark.json",JSON.stringify(result,null,2)+"\n");
   console.log("Model:",result.model,"; attempted:",result.attempted,"; valid structured:",result.validStructured);
-  if(result.validStructured!==result.planned)process.exitCode=1;
+  if(result.validStructured!==result.planned){const last=result.results.at(-1);console.log("Failure:",last?.id,last?.error,last?.diagnostics?.reason??"unknown");process.exitCode=1;}
  }catch{console.error("Benchmark unavailable: verify Free plan, credentials and network. No automatic retry.");process.exitCode=1;}
 }

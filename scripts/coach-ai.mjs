@@ -15,21 +15,36 @@ export function validateCoachInput(input){
  if(!guidance||!guidance.focus[input.turn])return null;
  return {scenario:sim,turn:input.turn,answer,labels:sim.criterionLabels??criteria,constraint:guidance.constraint,focus:guidance.focus[input.turn]};
 }
-export function validateCoachOutput(raw,input){
- if(typeof raw!=="string"||raw.length>10000)return null;
- try{
-  const v=JSON.parse(raw);
-  if(!v||!Array.isArray(v.feedback)||v.feedback.length<1||v.feedback.length>2)return null;
-  const seen=new Set(),feedback=[];
-  for(const item of v.feedback){
-   if(!item||!Object.hasOwn(input.labels,item.criterion)||seen.has(item.criterion))return null;
-   if(item.evidence!==null&&(typeof item.evidence!=="string"||!item.evidence.trim()||item.evidence.length>200||!input.answer.includes(item.evidence)))return null;
-   if(typeof item.observation!=="string"||!item.observation.trim()||item.observation.length>320||!/[\u0600-\u06ff]/u.test(item.observation)||typeof item.suggestion!=="string"||!item.suggestion.trim()||item.suggestion.length>320||!/[\u0600-\u06ff]/u.test(item.suggestion))return null;
-   seen.add(item.criterion);feedback.push({criterion:item.criterion,evidence:item.evidence,observation:item.observation,suggestion:item.suggestion});
+// Accept only a complete JSON object, optionally wrapped in one Markdown JSON fence.
+// Never extract arbitrary fragments or repair invented evidence.
+export function inspectCoachOutput(raw,input){
+ const reject=reason=>({result:null,reason});
+ if(typeof raw!=="string")return reject("missing_content");
+ if(raw.length>10000)return reject("content_too_large");
+ let text=raw.trim();
+ if(!text)return reject("empty_content");
+ const fenced=text.match(/^\x60\x60\x60(?:json)?[\t ]*\r?\n([\s\S]*?)\r?\n\x60\x60\x60$/i);
+ if(fenced)text=fenced[1].trim();
+ let v;
+ try{v=JSON.parse(text);}catch{return reject("invalid_json");}
+ if(!v||typeof v!=="object"||Array.isArray(v)||!Array.isArray(v.feedback))return reject("invalid_shape");
+ if(v.feedback.length<1||v.feedback.length>3)return reject("feedback_count");
+ const seen=new Set(),feedback=[];
+ for(const item of v.feedback){
+  if(!item||typeof item!=="object"||Array.isArray(item))return reject("invalid_item");
+  if(typeof item.criterion!=="string"||!Object.hasOwn(input.labels,item.criterion))return reject("unknown_criterion");
+  if(seen.has(item.criterion))return reject("duplicate_criterion");
+  if(item.evidence!==null&&(typeof item.evidence!=="string"||!item.evidence.trim()||item.evidence.length>200||!input.answer.includes(item.evidence)))return reject("invalid_evidence");
+  for(const key of ["observation","suggestion"]){
+   const value=item[key];
+   if(typeof value!=="string"||!value.trim()||value.length>500)return reject("invalid_"+key);
+   if(!/[\u0600-\u06ff]/u.test(value))return reject("non_persian_"+key);
   }
-  return {model:COACH_MODEL,promptVersion:COACH_PROMPT_VERSION,feedback};
- }catch{return null;}
+  seen.add(item.criterion);feedback.push({criterion:item.criterion,evidence:item.evidence,observation:item.observation,suggestion:item.suggestion});
+ }
+ return {result:{model:COACH_MODEL,promptVersion:COACH_PROMPT_VERSION,feedback},reason:null};
 }
+export function validateCoachOutput(raw,input){return inspectCoachOutput(raw,input).result;}
 export function createCoach({accountId,token,confirmFreePlan=false,request=fetch,now=Date.now,maxRequests=5}={}){
  const enabled=confirmFreePlan===true&&/^[a-f0-9]{32}$/i.test(accountId??"")&&typeof token==="string"&&token.length>0;
  const limit=Math.min(5,Math.max(1,Number.isInteger(maxRequests)?maxRequests:5));
@@ -45,15 +60,19 @@ export function createCoach({accountId,token,confirmFreePlan=false,request=fetch
   try{
    const response=await request("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/v1/chat/completions",{
     method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
-    body:JSON.stringify({model:COACH_MODEL,messages:[{role:"system",content:COACH_SYSTEM},{role:"user",content:JSON.stringify({context:input.scenario.context,prompt:input.scenario.turns[input.turn].prompt,rubric:input.labels,teachingConstraint:input.constraint,stageObjective:input.focus,answer:input.answer})}],max_tokens:1200,temperature:0.2,stream:false}),signal:AbortSignal.timeout(45000)});
-   if(!response.ok)return {status:response.status===429?429:502,error:"provider_unavailable"};
-   const raw=await response.json();
-   const content=raw.choices?.[0]?.message?.content??raw.result?.choices?.[0]?.message?.content;
-   const result=validateCoachOutput(content,input);
-   const usage=raw.usage??raw.result?.usage;
+    body:JSON.stringify({model:COACH_MODEL,messages:[{role:"system",content:COACH_SYSTEM},{role:"user",content:JSON.stringify({context:input.scenario.context,prompt:input.scenario.turns[input.turn].prompt,rubric:input.labels,teachingConstraint:input.constraint,stageObjective:input.focus,answer:input.answer})}],max_tokens:1600,temperature:0.2,stream:false}),signal:AbortSignal.timeout(45000)});
+   if(!response.ok)return {status:response.status===429?429:502,error:"provider_unavailable",diagnostics:{providerStatus:response.status,reason:"provider_http_error"}};
+   let raw;try{raw=await response.json();}catch{return {status:502,error:"provider_unavailable",diagnostics:{providerStatus:response.status,reason:"invalid_provider_json"}};}
+   const choice=raw?.choices?.[0]??raw?.result?.choices?.[0];
+   const content=choice?.message?.content;
+   const inspected=inspectCoachOutput(content,input);
+   const finishReason=["stop","length","content_filter","tool_calls","function_call"].includes(choice?.finish_reason)?choice.finish_reason:null;
+   const diagnostics={providerStatus:response.status,finishReason,contentLength:typeof content==="string"?content.length:null,reason:inspected.reason};
+   const usage=raw?.usage??raw?.result?.usage;
    const tokens={};for(const key of ["prompt_tokens","completion_tokens","total_tokens"]){if(Number.isSafeInteger(usage?.[key])&&usage[key]>=0)tokens[key]=usage[key];}
-   return result?{status:200,result,usage:Object.keys(tokens).length?tokens:null}:{status:502,error:"invalid_feedback"};
-  }catch{return {status:502,error:"provider_unavailable"};}finally{busy=false;}
+   const tokenUsage=Object.keys(tokens).length?tokens:null;
+   return inspected.result&&(!finishReason||finishReason==="stop")?{status:200,result:inspected.result,usage:tokenUsage,diagnostics}:{status:502,error:"invalid_feedback",usage:tokenUsage,diagnostics:{...diagnostics,reason:finishReason==="length"?"output_truncated":finishReason&&finishReason!=="stop"?"unexpected_finish_reason":inspected.reason}};
+  }catch(e){return {status:502,error:"provider_unavailable",diagnostics:{reason:e?.name==="TimeoutError"?"timeout":"network_or_provider_error"}};}finally{busy=false;}
  }
  return {status,evaluate};
 }
