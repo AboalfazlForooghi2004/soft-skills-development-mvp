@@ -2,6 +2,7 @@ import { currentDemoUser } from "@/lib/demo-session";
 import { DemoLogin } from "@/components/DemoLogin";
 import { isDemoEnabled } from "@/lib/demo-policy";
 import React from "react";
+import { PublicPreview } from "@/components/PublicPreview";
 import { getFullPlatformState } from "@/lib/db-seed";
 import {
   RooyeshPlatformClient,
@@ -11,6 +12,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  if (process.env.NODE_ENV === "production" && process.env.ROOYESH_PUBLIC_PREVIEW === "true") return <PublicPreview />;
   if (!isDemoEnabled()) {
     return <main className="mx-auto max-w-xl p-8 text-center">
       <h1 className="text-3xl font-bold text-[#146C54]">رویش</h1>

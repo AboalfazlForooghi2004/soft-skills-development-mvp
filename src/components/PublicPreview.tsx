@@ -1,0 +1,40 @@
+"use client";
+import {useState} from "react";
+import {BookOpen, Compass, Home, Sparkles, Target} from "lucide-react";
+import {SkillLibrary} from "@/components/SkillLibrary";
+import {LESSONS_SEED, SKILLS_SEED, toPersianDigits} from "@/lib/rooyesh-data";
+import {scenarios, evaluateChoice} from "@/lib/domain/practice";
+import {buildLearningPlan,growthGoals} from "@/lib/domain/learning-plan";
+import type {ProgressItem} from "@/components/LearningPathView";
+
+const skills=SKILLS_SEED.map((s,i)=>({...s,id:i+1}));
+const lessons=LESSONS_SEED.map((l,i)=>({...l,id:i+1}));
+type Tab="home"|"library"|"lessons"|"practice"|"growth";
+const tabs=[{id:"home",label:"خانه",Icon:Home},{id:"library",label:"مهارت‌ها",Icon:Compass},{id:"lessons",label:"درس‌ها",Icon:BookOpen},{id:"growth",label:"مسیر من",Icon:Target},{id:"practice",label:"تمرینگاه",Icon:Sparkles}] as const;
+export function PublicPreview(){
+ const [tab,setTab]=useState<Tab>("home");
+ const [track,setTrack]=useState(skills[0].slug as string);
+ const [completed,setCompleted]=useState<number[]>([]);
+ const [goal,setGoal]=useState("balanced");
+ const [scenarioId,setScenarioId]=useState(scenarios[0].id);
+ const [choice,setChoice]=useState("");
+ const [submitted,setSubmitted]=useState(false);
+ const scenario=scenarios.find(s=>s.id===scenarioId)!;
+ const result=submitted?evaluateChoice(scenario,choice):null;
+ const progress:ProgressItem[]=lessons.map(l=>({id:l.id,userId:0,lessonId:l.id,skillSlug:l.skillSlug,status:completed.includes(l.id)?"completed":l.orderIndex===1||lessons.some(p=>p.skillSlug===l.skillSlug&&p.orderIndex===l.orderIndex-1&&completed.includes(p.id))?"in_progress":"locked",lastSelfRating:null,completedAt:null}));
+ const plan=buildLearningPlan({goalId:goal,commScore:0,timeScore:0,eqScore:0,lessons,progress});
+ function open(slug:string){setTrack(slug);setTab("lessons");}
+ const panel="rounded-3xl border border-[#146C54]/15 bg-white p-5 sm:p-7 shadow-sm";
+ const action="rounded-xl bg-[#146C54] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40";
+ return <div className="min-h-screen">
+ <header className="border-b border-[#146C54]/10 bg-white"><div className="mx-auto max-w-6xl px-4 py-5 flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-3"><span className="rounded-2xl bg-[#146C54] p-3 text-white"><Sparkles size={24}/></span><div><h1 className="text-xl font-extrabold text-[#146C54]">رویش</h1><p className="text-xs text-[#52605B]">مهارت‌هایی برای زندگی</p></div></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs text-amber-900">پیش‌نمایش عمومی · بدون حساب کاربری</span></div></header>
+ <main className="mx-auto max-w-6xl px-4 py-6 space-y-5">
+ <p className="rounded-xl bg-[#ECFDF5] p-3 text-sm text-[#146C54]">این نسخه برای بررسی محصول است. اطلاعات شخصی وارد نکنید؛ تغییرات تنها در حافظه همین صفحه هستند و با بارگذاری مجدد پاک می‌شوند.</p>
+ <nav aria-label="بخش‌های پیش‌نمایش" className="flex flex-wrap gap-2">{tabs.map(({id,label,Icon})=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)} className={"flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold "+(tab===id?"bg-[#146C54] text-white":"bg-white border text-[#52605B]")}><Icon size={16}/>{label}</button>)}</nav>
+ {tab==="home"&&<><section className="rounded-3xl bg-[#146C54] p-8 text-white space-y-4"><p className="text-emerald-100 text-sm">مسیر رشد فردی و حرفه‌ای</p><h2 className="text-3xl font-extrabold">هر روز، یک قدم به نسخه بهتر خودت</h2><p className="max-w-2xl text-sm leading-8 text-emerald-50">مهارت‌های ارتباطی، مدیریت زمان و هوش هیجانی را با درس‌های کوتاه و تمرین موقعیت‌های واقعی تجربه کن.</p><button className="rounded-xl bg-white px-5 py-3 text-[#146C54] font-bold" onClick={()=>setTab("library")}>کشف مهارت‌ها</button></section><div className="grid gap-4 sm:grid-cols-3">{[[skills.length,"مسیر آموزشی"],[lessons.length,"درس آماده"],[completed.length,"درس تکمیل‌شده در این نشست"]].map(([n,label])=><article key={label} className={panel}><p className="text-3xl font-bold text-[#146C54]">{toPersianDigits(n)}</p><p className="mt-2 text-sm">{label}</p></article>)}</div><div className="grid gap-4 md:grid-cols-3">{skills.map(s=><article className={panel} key={s.slug}><h3 className="font-bold" style={{color:s.color}}>{s.title}</h3><p className="my-4 text-sm leading-7">{s.description}</p><button className={action} onClick={()=>open(s.slug)}>مشاهده درس‌ها</button></article>)}</div></>}
+ {tab==="library"&&<SkillLibrary skills={skills} lessons={lessons} progress={progress} onOpen={open}/>}
+ {tab==="lessons"&&<section className="space-y-4"><h2 className="text-2xl font-bold text-[#146C54]">درس‌ها و تمرین عملی</h2><div className="flex flex-wrap gap-2">{skills.map(s=><button className={track===s.slug?action:"rounded-xl border bg-white px-4 py-2 text-sm"} key={s.slug} onClick={()=>setTrack(s.slug)}>{s.title}</button>)}</div>{lessons.filter(l=>l.skillSlug===track).map(l=><details key={l.id} className={panel}><summary className="cursor-pointer font-bold">{toPersianDigits(l.orderIndex)}. {l.title} · {toPersianDigits(l.durationMinutes)} دقیقه {completed.includes(l.id)?"✓":""}</summary><div className="mt-4 space-y-4 text-sm leading-7"><p>{l.videoSummary}</p><h3 className="font-bold text-[#146C54]">نکات کلیدی</h3><ul className="list-disc pr-5">{l.keyTakeaways.map(t=><li key={t}>{t}</li>)}</ul><h3 className="font-bold">{l.exerciseTitle}</h3><p>{l.exerciseScenario}</p><ol className="list-decimal pr-5">{l.exerciseSteps.map(t=><li key={t}>{t}</li>)}</ol><button className={action} disabled={completed.includes(l.id)||progress.find(p=>p.lessonId===l.id)?.status==="locked"} onClick={()=>setCompleted(old=>old.includes(l.id)?old:[...old,l.id])}>{completed.includes(l.id)?"تکمیل شد":"علامت‌گذاری تکمیل درس"}</button></div></details>)}</section>}
+ {tab==="growth"&&<section className="space-y-4"><h2 className="text-2xl font-bold text-[#146C54]">مسیر رشد من</h2><div className={panel}><label className="block text-sm">هدف یادگیری<select className="mt-2 w-full rounded-xl border p-3" value={goal} onChange={e=>setGoal(e.target.value)}>{growthGoals.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select></label><p className="mt-3 text-xs">نمونه مسیر پیشنهادی بدون ارزیابی فردی؛ امتیازها واقعی نیستند.</p></div>{plan.map((p,i)=><article key={p.track} className={panel}><p className="text-xs text-[#52605B]">مرحله {toPersianDigits(i+1)} · {p.reason}</p><h3 className="mt-2 font-bold">{skills.find(s=>s.slug===p.track)?.title}</h3><p className="my-2 text-sm">{toPersianDigits(p.completed)} از {toPersianDigits(p.total)} درس</p><button className={action} onClick={()=>open(p.track)}>مشاهده مسیر</button></article>)}</section>}
+ {tab==="practice"&&<section className="space-y-4"><h2 className="text-2xl font-bold text-[#146C54]">تمرینگاه مهارت‌ها</h2><p className="text-sm">بازخورد از پیش تدوین‌شده؛ هنوز از هوش مصنوعی استفاده نمی‌شود.</p><div className="flex flex-wrap gap-2">{scenarios.map(s=><button key={s.id} className={s.id===scenarioId?action:"rounded-xl bg-white border px-4 py-2 text-sm"} onClick={()=>{setScenarioId(s.id);setChoice("");setSubmitted(false);}}>{s.title}</button>)}</div><article className={panel}><h3 className="font-bold">{scenario.title}</h3><p className="my-4 leading-7 text-sm">{scenario.context}</p><fieldset disabled={submitted} className="space-y-3"><legend className="mb-2 text-sm">پاسخ خود را انتخاب کن</legend>{scenario.options.map(o=><label key={o.id} className="flex items-center gap-3 rounded-xl border p-3 text-sm"><input type="radio" name="scenario" checked={choice===o.id} onChange={()=>setChoice(o.id)}/>{o.text}</label>)}</fieldset>{result?<div className="mt-4 space-y-3"><p className="rounded-xl bg-[#ECFDF5] p-4 text-sm">{result.feedback}</p><button className={action} onClick={()=>{setChoice("");setSubmitted(false);}}>تمرین دوباره</button></div>:<button className={action+" mt-4"} disabled={!choice} onClick={()=>setSubmitted(true)}>دریافت بازخورد</button>}</article></section>}
+ <footer className="border-t py-4 text-xs text-[#52605B]">رویش · نسخه پیش‌نمایش · بدون ذخیره‌سازی داده یا ورود واقعی</footer></main></div>;
+}

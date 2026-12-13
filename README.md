@@ -29,3 +29,6 @@ V2 development adds goal-based paths and an authored scenario practice lab. Neit
 
 ### Local content editor
 Set `ROOYESH_DEMO_CONTENT_ADMIN_PHONES=09000000001` in `.env.local` only for an isolated synthetic demo. Sign in with that account, then open `/admin/content`. Manage scenario drafts, submit for review, publish and archive. Published revisions are immutable; create a new revision to update content. A single demo editor can perform review and publish; production RBAC/separation of duties is not implemented. Do not expose this service publicly.
+
+## Public preview (Render)
+Set `ROOYESH_PUBLIC_PREVIEW=true` in production and leave `ROOYESH_DEMO_MODE=false`. The preview uses authored learning content and in-memory interactions only; it does not use a real database, accept personal records, or enable legacy routes. A non-secret placeholder `DATABASE_URL=postgresql://unused:unused@127.0.0.1:5432/unused` satisfies the legacy module initialization. Do not attach real database credentials until the production auth/migration work is complete. Build with Node 22, `npm install --no-audit --no-fund && npm run typecheck && npm run build`; start with `npm start -- --hostname 0.0.0.0` (Next uses Render's PORT).
