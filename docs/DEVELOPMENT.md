@@ -41,3 +41,6 @@
 
 ## Seventh increment — scenario CMS
 - DB-backed scenario revisions, draft/review/published/archived state machine, local allowlisted admin API and JSON editor at /admin/content. One published revision per scenario, replacement archives old version, stale edits rejected. Learners receive only published scenarios; attempts record revision and feedback. Seeded original scenarios at v1. The admin role is only a local demo allowlist, not production RBAC. CMS for lessons and taxonomy remains pending.
+
+## F01 — Guest progress (public preview)
+Opt-in browser localStorage for lesson identifiers, completed scenario identifiers, and selected goal. Versioned format, validation, stable track/order keys, explicit clear, storage failure feedback, and domain tests. No personal details, cloud sync, or database changes. Browser checks and owner acceptance remain pending. See ROADMAP.fa.md.
