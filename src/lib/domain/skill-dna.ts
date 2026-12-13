@@ -30,7 +30,7 @@ export function evaluateSkillDna(input:unknown):DnaResult|null{
  if(Object.keys(answers).length!==skillDnaQuestions.length||skillDnaQuestions.some(q=>!Object.hasOwn(answers,q.id)||!dnaOptions.some(o=>o.id===answers[q.id])))return null;
  const tracks=skillDnaTracks.map(track=>{
   const values=skillDnaQuestions.filter(q=>q.track===track).map(q=>dnaOptions.find(o=>o.id===answers[q.id])!.value).filter((v):v is 0|1|2|3=>v!==null);
-  return {track,answered:values.length,score:values.length>=2?Math.round(values.reduce((sum,v)=>sum+v,0)/(values.length*3)*100):null};
+  return {track,answered:values.length,score:values.length>=2?Math.round(values.reduce<number>((sum,v)=>sum+v,0)/(values.length*3)*100):null};
  });
  const readyForPlan=tracks.every(t=>t.score!==null);
  const min=readyForPlan?Math.min(...tracks.map(t=>t.score!)):null;
