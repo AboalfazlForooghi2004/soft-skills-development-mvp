@@ -62,3 +62,6 @@ F06a passed all 37 tests and Pages deploy. Added four authored business simulati
 
 ## F07a — optional AI coach feedback
 Business Lab passed 40 tests and build. Added optional loopback authenticated coach endpoint, catalog-backed input, explicit per-call consent, fixed GPT-OSS-120B, evidence substring validation, structured feedback, request size/time/cooldown/in-memory daily attempt cap, offline fallback, no storage or public provider calls. Seven added tests (five adapter, two HTTP); mock only. No dependencies or actual API calls. Live quality, free-plan verification, manual browser tests and full multi-turn AI roleplay remain pending.
+
+## F07b — live benchmark preparation
+F07a CI passed 47 tests; Pages deployed. Added five synthetic fixtures, bounded sequential benchmark, latency, validation report and a manual-only Actions workflow with scoped secrets and Free-plan confirmation. Three mock benchmark tests. No live call: DNS unavailable in development environment, fresh token and confirmed free plan required. Human quality assessment remains pending.
