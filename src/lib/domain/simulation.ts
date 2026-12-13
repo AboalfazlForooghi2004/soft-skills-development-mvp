@@ -1,9 +1,9 @@
 // Authored learning simulations. No AI inference or validated competency scoring.
-export type Criterion="clarity"|"empathy"|"agreement";
-export const criteria:Record<Criterion,string>={clarity:"شفافیت درخواست و محدودیت",empathy:"درک دیدگاه طرف مقابل",agreement:"توافق بر اقدام بعدی"};
+export type Criterion="clarity"|"empathy"|"agreement"|"value"|"risk";
+export const criteria:Partial<Record<Criterion,string>>={clarity:"شفافیت درخواست و محدودیت",empathy:"درک دیدگاه طرف مقابل",agreement:"توافق بر اقدام بعدی"};
 type Option={id:string;text:string;reaction:string;feedback:string;demonstrates:Criterion[]};
 type Turn={prompt:string;options:Option[]};
-export type Simulation={id:string;version:1;title:string;role:string;context:string;level:string;turns:Turn[]};
+export type Simulation={id:string;version:1;title:string;role:string;context:string;level:string;criterionLabels?:Partial<Record<Criterion,string>>;turns:Turn[]};
 const o=(id:string,text:string,reaction:string,feedback:string,demonstrates:Criterion[]):Option=>({id,text,reaction,feedback,demonstrates});
 export const simulations:Simulation[]=[
 {id:"lab-boundary-v1",version:1,title:"مرزبندی زیر فشار",role:"همکار",context:"در پایان روز، همکارت برای یک کار فوری کمک می‌خواهد. خودت باید گزارش مهمی را تحویل بدهی.",level:"کاربردی",turns:[
@@ -58,5 +58,5 @@ export function replaySimulation(sim:Simulation,decisions:unknown){
   history.push({turn:i,prompt:sim.turns[i].prompt,option});
  }
  const complete=history.length===sim.turns.length;
- return {history,complete,next:complete?null:sim.turns[history.length],evidence:(Object.keys(criteria) as Criterion[]).map(id=>({id,turns:history.filter(h=>h.option.demonstrates.includes(id)).map(h=>h.turn+1)}))};
+ return {history,complete,next:complete?null:sim.turns[history.length],evidence:(Object.keys(sim.criterionLabels??criteria) as Criterion[]).map(id=>({id,turns:history.filter(h=>h.option.demonstrates.includes(id)).map(h=>h.turn+1)}))};
 }

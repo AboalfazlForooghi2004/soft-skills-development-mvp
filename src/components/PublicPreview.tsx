@@ -15,11 +15,13 @@ import {AcademyCheck} from "@/components/AcademyCheck";
 import {academyUnits} from "@/lib/domain/academy";
 import {SimulationLab} from "@/components/SimulationLab";
 import {simulations} from "@/lib/domain/simulation";
+import {businessSimulations} from "@/lib/domain/business-simulation";
+const allSimulations=[...simulations,...businessSimulations];
 import "./public-preview.css";
 
 const skills=SKILLS_SEED.map((s,i)=>({...s,id:i+1}));
 const lessons=LESSONS_SEED.map((l,i)=>({...l,id:i+1}));
-const guestCatalog={lessons,scenarios:[...scenarios.map(s=>s.id),...simulations.map(s=>s.id)],goals:growthGoals.map(g=>g.id)};
+const guestCatalog={lessons,scenarios:[...scenarios.map(s=>s.id),...allSimulations.map(s=>s.id)],goals:growthGoals.map(g=>g.id)};
 type Tab="home"|"library"|"lessons"|"practice"|"growth"|"dna";
 const tabs=[
  {id:"home",label:"داشبورد",Icon:Home},
@@ -60,14 +62,14 @@ export function PublicPreview(){
  const {state:guestState}=guest;
  const completed=lessons.filter(l=>guestState.completed.includes(lessonKey(l))).map(l=>l.id);
  const goal=guestState.goal;
- const [practiceMode,setPracticeMode]=useState<"simulation"|"quick">("simulation");
+ const [practiceMode,setPracticeMode]=useState<"simulation"|"business"|"quick">("simulation");
  const [labReset,setLabReset]=useState(0);
  const [scenarioId,setScenarioId]=useState(scenarios[0].id);
  const [choice,setChoice]=useState("");
  const [submitted,setSubmitted]=useState(false);
  const practiced=guestState.practiced;
  const quickPracticed=practiced.filter(id=>scenarios.some(s=>s.id===id));
- function finishSimulation(id:string){if(guest.ready&&simulations.some(s=>s.id===id)&&!practiced.includes(id))guest.save({...guestState,practiced:[...practiced,id]});}
+ function finishSimulation(id:string){if(guest.ready&&allSimulations.some(s=>s.id===id)&&!practiced.includes(id))guest.save({...guestState,practiced:[...practiced,id]});}
  const [confirmClear,setConfirmClear]=useState(false);
  const [query,setQuery]=useState("");
  const [availableOnly,setAvailableOnly]=useState(false);
@@ -111,7 +113,7 @@ export function PublicPreview(){
       {tab==="home"&&<>
         <div className="ry-page-heading"><div><p className="ry-eyebrow">به رویش خوش اومدی</p><h1>امروز، برای خودت وقت بذار.</h1><p>یادگیری مهارت‌هایی که در زندگی و کار واقعاً به دردت می‌خورند.</p></div><span className="ry-heading-icon"><Sparkles size={25} strokeWidth={1.6}/></span></div>
         <section className="ry-hero"><div className="ry-hero-copy"><span className="ry-hero-label"><span/> مسیر یادگیری تو</span><h2>رشد از یک قدم<br/>کوچک شروع می‌شود.</h2><p>{next?"درس کوتاه پیشنهادی: "+next.title:"تمام درس‌های فعلی را تکمیل کردی؛ حالا مهارت‌هایت را تمرین کن."}</p><button className="ry-hero-button" onClick={()=>next?open(next.skillSlug,next.id):navigate("practice")}>{next?"شروع یادگیری":"رفتن به تمرینگاه"} <ArrowDownLeft size={20}/></button></div><Illustration/></section>
-        <div className="ry-stats"><article className="ry-stat"><span className="ry-stat-icon mint"><BookOpen size={22}/></span><div><small>درس‌های تکمیل‌شده</small><strong>{fa(completed.length)} <span>/ {fa(lessons.length)}</span></strong></div></article><article className="ry-stat"><span className="ry-stat-icon lavender"><Target size={22}/></span><div><small>پیشرفت یادگیری</small><strong>{fa(pct)}٪</strong></div><progress value={pct} max={100} className="ry-progress" aria-label="پیشرفت کلی"/></article><article className="ry-stat"><span className="ry-stat-icon peach"><MessageSquare size={22}/></span><div><small>سناریوهای تمرین‌شده</small><strong>{fa(practiced.length)} <span>/ {fa(scenarios.length+simulations.length)}</span></strong></div></article></div>
+        <div className="ry-stats"><article className="ry-stat"><span className="ry-stat-icon mint"><BookOpen size={22}/></span><div><small>درس‌های تکمیل‌شده</small><strong>{fa(completed.length)} <span>/ {fa(lessons.length)}</span></strong></div></article><article className="ry-stat"><span className="ry-stat-icon lavender"><Target size={22}/></span><div><small>پیشرفت یادگیری</small><strong>{fa(pct)}٪</strong></div><progress value={pct} max={100} className="ry-progress" aria-label="پیشرفت کلی"/></article><article className="ry-stat"><span className="ry-stat-icon peach"><MessageSquare size={22}/></span><div><small>سناریوهای تمرین‌شده</small><strong>{fa(practiced.length)} <span>/ {fa(scenarios.length+allSimulations.length)}</span></strong></div></article></div>
         <section className="ry-practice-promo"><div className="ry-stat-icon mint"><ClipboardCheck size={24}/></div><div><h2>{dna?"نقشه مهارت‌های تو آماده است":"نقطه شروع رشدت را پیدا کن"}</h2><p>{dna?"خلاصه خودارزیابی این نشست را ببین و مسیرت را مرور کن.":"با ۹ پرسش رفتاری، نیازهای یادگیری خودت را مرور کن."}</p></div><button className="ry-primary" onClick={()=>navigate("dna")}>{dna?"مشاهده نتیجه":"شروع Skill DNA"} <ArrowLeft size={17}/></button></section>
         <section><div className="ry-section-heading"><div><h2>مسیرهای پیشنهادی</h2><p>مهارت مورد علاقه‌ات را انتخاب کن و از پایه یاد بگیر.</p></div><button className="ry-text-button" onClick={()=>navigate("library")}>همه مهارت‌ها <ArrowLeft size={18}/></button></div><div className="ry-courses">{skills.map(s=><CourseCard key={s.slug} skill={s}/>)}</div></section>
         <section className="ry-practice-promo"><div className="ry-stat-icon lavender"><MessageSquare size={24}/></div><div><h2>یادگیری را به عمل تبدیل کن</h2><p>موقعیت‌های واقعی محل کار را تجربه کن و بازخورد آموزشی بگیر.</p></div><button className="ry-primary" onClick={()=>navigate("practice")}>ورود به تمرینگاه <ArrowLeft size={17}/></button></section>
@@ -137,8 +139,8 @@ export function PublicPreview(){
       </>}
       {tab==="practice"&&<>
         <div className="ry-page-heading"><div><p className="ry-eyebrow">از دانش تا عمل</p><h1>تمرینگاه مهارت‌ها</h1><p>در یک موقعیت واقعی تصمیم بگیر و بازخورد آموزشی دریافت کن.</p></div></div>
-        <div className="ry-chips" aria-label="نوع تمرین"><button aria-pressed={practiceMode==="simulation"} className={practiceMode==="simulation"?"active":""} onClick={()=>setPracticeMode("simulation")}>شبیه‌ساز مکالمه</button><button aria-pressed={practiceMode==="quick"} className={practiceMode==="quick"?"active":""} onClick={()=>setPracticeMode("quick")}>تمرین کوتاه</button></div>
-        {practiceMode==="simulation"?<SimulationLab key={labReset} ready={guest.ready} completed={practiced} onComplete={finishSimulation}/>:<>
+        <div className="ry-lab-categories" aria-label="حوزه تمرین">{([{id:"simulation",title:"مهارت‌های نرم",description:"ارتباط، مرزبندی و اولویت‌بندی",ids:simulations.map(s=>s.id)},{id:"business",title:"Business Lab",description:"فروش، مذاکره قرارداد، مصاحبه و رهبری",ids:businessSimulations.map(s=>s.id)},{id:"quick",title:"تمرین کوتاه",description:"مرور موقعیت‌های تک‌مرحله‌ای",ids:scenarios.map(s=>s.id)}] as const).map(item=><button key={item.id} aria-pressed={practiceMode===item.id} className={practiceMode===item.id?"active":""} onClick={()=>setPracticeMode(item.id)}><strong>{item.title}</strong><span>{item.description}</span><small>{fa(item.ids.filter(id=>practiced.includes(id)).length)} از {fa(item.ids.length)} تمرین انجام شده</small></button>)}</div>
+        {practiceMode!=="quick"?<SimulationLab key={practiceMode+":"+labReset} catalog={practiceMode==="business"?businessSimulations:simulations} ready={guest.ready} completed={practiced} onComplete={finishSimulation}/>:<>
         <div className="ry-chips">{scenarios.map(s=><button key={s.id} aria-pressed={s.id===scenarioId} className={s.id===scenarioId?"active":""} onClick={()=>chooseScenario(s.id)}>{s.title}</button>)}</div>
         <div className="ry-practice-grid"><article className="ry-card ry-scenario"><span className="ry-muted-pill">سناریوی {fa(scenarios.findIndex(s=>s.id===scenarioId)+1)} از {fa(scenarios.length)}</span><h2>{scenario.title}</h2><div className="ry-context">{scenario.context}</div><fieldset disabled={submitted}><legend>در این موقعیت چه پاسخی می‌دهی؟</legend>{scenario.options.map(o=><label key={o.id} className={"ry-option "+(choice===o.id?"selected":"")}><input type="radio" name="scenario" checked={choice===o.id} onChange={()=>setChoice(o.id)}/><span>{o.text}</span></label>)}</fieldset>{result?<div className="ry-feedback" role="status"><h3><Sparkles size={19}/> بازخورد آموزشی</h3><p>{result.feedback}</p><button className="ry-text-button" onClick={()=>{setChoice("");setSubmitted(false);}}><RotateCcw size={16}/> تمرین دوباره</button></div>:<button className="ry-primary" disabled={!guest.ready||!choice} onClick={submitPractice}>دریافت بازخورد <ArrowLeft size={18}/></button>}</article><aside className="ry-card ry-practice-aside"><span className="ry-stat-icon lavender"><Sparkles size={24}/></span><h3>تمرین، نه امتحان</h3><p>اینجا فرصت داری تصمیم‌های مختلف را تجربه کنی. می‌توانی هر سناریو را دوباره انجام بدهی.</p><hr/><h3>پیشرفت یادگیری</h3><progress className="ry-progress" value={quickPracticed.length} max={scenarios.length} aria-label="پیشرفت تمرین‌ها"/><p>{fa(quickPracticed.length)} از {fa(scenarios.length)} موقعیت</p><small>بازخوردها از پیش تدوین شده‌اند؛ مربی هوش مصنوعی هنوز فعال نیست.</small></aside></div></>}
       </>}

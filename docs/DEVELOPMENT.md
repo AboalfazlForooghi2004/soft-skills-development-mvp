@@ -56,3 +56,6 @@ Skill DNA fixed TypeScript accumulator; 27 tests and Pages successful. Added mea
 
 ## F06a — multi-turn authored simulation lab
 F05a passed 32 tests and Pages deployment. Added three distinct versioned simulations with three turns each, choice-dependent authored reactions and evidence linked to decisions, not competency scores. Optional free-text rehearsal and self-checklist remain ephemeral; they do not influence computed feedback. Quick exercises and their progress remain intact; new IDs are separate and recorded only after completion. Five engine tests added. No AI call, new package, backend or database changes. CI, manual UI and human content review pending.
+
+## F08a — Business Lab on shared engine
+F06a passed all 37 tests and Pages deploy. Added four authored business simulations (sales, contract negotiation, interview, leadership), three turns each, using the existing SimulationLab and replay engine. Optional per-scenario rubric labels support business value and risk without changing the existing soft-skill rubric. One practice hub with three categories, same guest progress, no additional package/cloud API or DB. Three tests added; CI, browser checks and human review pending.
