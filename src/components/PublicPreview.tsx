@@ -1,40 +1,123 @@
 "use client";
+
 import {useState} from "react";
-import {BookOpen, Compass, Home, Sparkles, Target} from "lucide-react";
-import {SkillLibrary} from "@/components/SkillLibrary";
-import {LESSONS_SEED, SKILLS_SEED, toPersianDigits} from "@/lib/rooyesh-data";
+import {ArrowDownLeft, ArrowLeft, BookOpen, Check, ChevronDown, Clock, Compass, HeartHandshake, Home, Lock, MessageSquare, RotateCcw, Search, Sparkles, Target} from "lucide-react";
+import {LESSONS_SEED, SKILLS_SEED, toPersianDigits as fa} from "@/lib/rooyesh-data";
 import {scenarios, evaluateChoice} from "@/lib/domain/practice";
 import {buildLearningPlan,growthGoals} from "@/lib/domain/learning-plan";
+import {skillCategories,normalizeSearch} from "@/lib/domain/catalog";
 import type {ProgressItem} from "@/components/LearningPathView";
+import "./public-preview.css";
 
 const skills=SKILLS_SEED.map((s,i)=>({...s,id:i+1}));
 const lessons=LESSONS_SEED.map((l,i)=>({...l,id:i+1}));
 type Tab="home"|"library"|"lessons"|"practice"|"growth";
-const tabs=[{id:"home",label:"خانه",Icon:Home},{id:"library",label:"مهارت‌ها",Icon:Compass},{id:"lessons",label:"درس‌ها",Icon:BookOpen},{id:"growth",label:"مسیر من",Icon:Target},{id:"practice",label:"تمرینگاه",Icon:Sparkles}] as const;
+const tabs=[
+ {id:"home",label:"داشبورد",Icon:Home},
+ {id:"library",label:"کشف مهارت‌ها",Icon:Compass},
+ {id:"lessons",label:"آکادمی",Icon:BookOpen},
+ {id:"growth",label:"مسیر رشد من",Icon:Target},
+ {id:"practice",label:"تمرینگاه",Icon:MessageSquare},
+] as const;
+const tracks={
+ "communication":{Icon:MessageSquare,tone:"lavender",number:"۰۱",tag:"ارتباط و گفتگو"},
+ "time-focus":{Icon:Clock,tone:"peach",number:"۰۲",tag:"تمرکز و بهره‌وری"},
+ "emotional-intelligence":{Icon:HeartHandshake,tone:"mint",number:"۰۳",tag:"خودآگاهی و همدلی"},
+} as const;
+
+function Brand(){return <div className="ry-brand"><span className="ry-mark" aria-hidden="true"><svg viewBox="0 0 42 42" fill="none"><path d="M21 33V17M21 24C9 24 7 15 8 9C19 9 23 14 21 24ZM21 20C21 9 29 5 35 6C36 17 30 23 21 24" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/><path d="M13 33H29" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/></svg></span><span><strong>رویش<span className="ry-brand-dot">.</span></strong><small>ROOYESH</small></span></div>}
+function Illustration(){return <svg className="ry-illustration" viewBox="0 0 360 260" aria-hidden="true" fill="none">
+ <circle cx="174" cy="126" r="112" fill="#ffffff" fillOpacity=".06" stroke="#ffffff" strokeOpacity=".15"/>
+ <circle cx="174" cy="126" r="83" stroke="#ffffff" strokeOpacity=".15" strokeDasharray="3 7"/>
+ <path d="M60 221H304" stroke="#bce6c8" strokeOpacity=".3"/>
+ <path d="M105 221V184H155V221M156 221V147H206V221M207 221V109H257V221" fill="#c6e8aa" fillOpacity=".13" stroke="#c6e8aa" strokeOpacity=".6" strokeWidth="1.5"/>
+ <path d="M99 181C135 174 158 145 185 128S237 86 269 52" stroke="#daf59e" strokeWidth="3" strokeLinecap="round" strokeDasharray="5 7"/>
+ <path d="M248 52L269 51L267 72" stroke="#daf59e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+ <path d="M188 146C163 119 140 128 141 98C170 94 189 115 188 146Z" fill="#a5d6ab"/>
+ <path d="M188 146C186 117 202 94 231 92C230 124 211 140 188 146Z" fill="#e1f4ad"/>
+ <path d="M188 184V143" stroke="#e1f4ad" strokeWidth="3" strokeLinecap="round"/>
+ <rect x="36" y="58" width="79" height="62" rx="15" fill="#fbf8ef"/><path d="M51 101V88L61 94L73 77L85 86L99 72" stroke="#2b7257" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/><circle cx="99" cy="72" r="3" fill="#2b7257"/>
+ <rect x="264" y="139" width="66" height="54" rx="13" fill="#e1f4ad"/><path d="M281 165L291 175L313 153" stroke="#254b3b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+ <path d="M126 35V53M117 44H135M300 92V108M292 100H308" stroke="#e1f4ad" strokeWidth="2" strokeLinecap="round"/>
+ </svg>}
+
 export function PublicPreview(){
  const [tab,setTab]=useState<Tab>("home");
- const [track,setTrack]=useState(skills[0].slug as string);
+ const [track,setTrack]=useState<string>(skills[0].slug);
+ const [lessonId,setLessonId]=useState(lessons[0].id);
  const [completed,setCompleted]=useState<number[]>([]);
  const [goal,setGoal]=useState("balanced");
  const [scenarioId,setScenarioId]=useState(scenarios[0].id);
  const [choice,setChoice]=useState("");
  const [submitted,setSubmitted]=useState(false);
+ const [practiced,setPracticed]=useState<string[]>([]);
+ const [query,setQuery]=useState("");
+ const [availableOnly,setAvailableOnly]=useState(false);
  const scenario=scenarios.find(s=>s.id===scenarioId)!;
  const result=submitted?evaluateChoice(scenario,choice):null;
  const progress:ProgressItem[]=lessons.map(l=>({id:l.id,userId:0,lessonId:l.id,skillSlug:l.skillSlug,status:completed.includes(l.id)?"completed":l.orderIndex===1||lessons.some(p=>p.skillSlug===l.skillSlug&&p.orderIndex===l.orderIndex-1&&completed.includes(p.id))?"in_progress":"locked",lastSelfRating:null,completedAt:null}));
  const plan=buildLearningPlan({goalId:goal,assessmentCompleted:false,commScore:0,timeScore:0,eqScore:0,lessons,progress});
- function open(slug:string){setTrack(slug);setTab("lessons");}
- const panel="rounded-3xl border border-[#146C54]/15 bg-white p-5 sm:p-7 shadow-sm";
- const action="rounded-xl bg-[#146C54] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40";
- return <div className="min-h-screen">
- <header className="border-b border-[#146C54]/10 bg-white"><div className="mx-auto max-w-6xl px-4 py-5 flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-3"><span className="rounded-2xl bg-[#146C54] p-3 text-white"><Sparkles size={24}/></span><div><h1 className="text-xl font-extrabold text-[#146C54]">رویش</h1><p className="text-xs text-[#52605B]">مهارت‌هایی برای زندگی</p></div></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs text-amber-900">پیش‌نمایش عمومی · بدون حساب کاربری</span></div></header>
- <main className="mx-auto max-w-6xl px-4 py-6 space-y-5">
- <p className="rounded-xl bg-[#ECFDF5] p-3 text-sm text-[#146C54]">این نسخه برای بررسی محصول است. اطلاعات شخصی وارد نکنید؛ تغییرات تنها در حافظه همین صفحه هستند و با بارگذاری مجدد پاک می‌شوند.</p>
- <nav aria-label="بخش‌های پیش‌نمایش" className="flex flex-wrap gap-2">{tabs.map(({id,label,Icon})=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)} className={"flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold "+(tab===id?"bg-[#146C54] text-white":"bg-white border text-[#52605B]")}><Icon size={16}/>{label}</button>)}</nav>
- {tab==="home"&&<><section className="rounded-3xl bg-[#146C54] p-8 text-white space-y-4"><p className="text-emerald-100 text-sm">مسیر رشد فردی و حرفه‌ای</p><h2 className="text-3xl font-extrabold">هر روز، یک قدم به نسخه بهتر خودت</h2><p className="max-w-2xl text-sm leading-8 text-emerald-50">مهارت‌های ارتباطی، مدیریت زمان و هوش هیجانی را با درس‌های کوتاه و تمرین موقعیت‌های واقعی تجربه کن.</p><button className="rounded-xl bg-white px-5 py-3 text-[#146C54] font-bold" onClick={()=>setTab("library")}>کشف مهارت‌ها</button></section><div className="grid gap-4 sm:grid-cols-3">{[[skills.length,"مسیر آموزشی"],[lessons.length,"درس آماده"],[completed.length,"درس تکمیل‌شده در این نشست"]].map(([n,label])=><article key={label} className={panel}><p className="text-3xl font-bold text-[#146C54]">{toPersianDigits(n)}</p><p className="mt-2 text-sm">{label}</p></article>)}</div><div className="grid gap-4 md:grid-cols-3">{skills.map(s=><article className={panel} key={s.slug}><h3 className="font-bold" style={{color:s.color}}>{s.title}</h3><p className="my-4 text-sm leading-7">{s.description}</p><button className={action} onClick={()=>open(s.slug)}>مشاهده درس‌ها</button></article>)}</div></>}
- {tab==="library"&&<SkillLibrary skills={skills} lessons={lessons} progress={progress} onOpen={open}/>}
- {tab==="lessons"&&<section className="space-y-4"><h2 className="text-2xl font-bold text-[#146C54]">درس‌ها و تمرین عملی</h2><div className="flex flex-wrap gap-2">{skills.map(s=><button className={track===s.slug?action:"rounded-xl border bg-white px-4 py-2 text-sm"} key={s.slug} onClick={()=>setTrack(s.slug)}>{s.title}</button>)}</div>{lessons.filter(l=>l.skillSlug===track).map(l=><details key={l.id} className={panel}><summary className="cursor-pointer font-bold">{toPersianDigits(l.orderIndex)}. {l.title} · {toPersianDigits(l.durationMinutes)} دقیقه {completed.includes(l.id)?"✓":""}</summary><div className="mt-4 space-y-4 text-sm leading-7"><p>{l.videoSummary}</p><h3 className="font-bold text-[#146C54]">نکات کلیدی</h3><ul className="list-disc pr-5">{l.keyTakeaways.map(t=><li key={t}>{t}</li>)}</ul><h3 className="font-bold">{l.exerciseTitle}</h3><p>{l.exerciseScenario}</p><ol className="list-decimal pr-5">{l.exerciseSteps.map(t=><li key={t}>{t}</li>)}</ol><button className={action} disabled={completed.includes(l.id)||progress.find(p=>p.lessonId===l.id)?.status==="locked"} onClick={()=>setCompleted(old=>old.includes(l.id)?old:[...old,l.id])}>{completed.includes(l.id)?"تکمیل شد":"علامت‌گذاری تکمیل درس"}</button></div></details>)}</section>}
- {tab==="growth"&&<section className="space-y-4"><h2 className="text-2xl font-bold text-[#146C54]">مسیر رشد من</h2><div className={panel}><label className="block text-sm">هدف یادگیری<select className="mt-2 w-full rounded-xl border p-3" value={goal} onChange={e=>setGoal(e.target.value)}>{growthGoals.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select></label><p className="mt-3 text-xs">نمونه مسیر پیشنهادی بدون ارزیابی فردی؛ امتیازها واقعی نیستند.</p></div>{plan.map((p,i)=><article key={p.track} className={panel}><p className="text-xs text-[#52605B]">مرحله {toPersianDigits(i+1)} · {p.reason}</p><h3 className="mt-2 font-bold">{skills.find(s=>s.slug===p.track)?.title}</h3><p className="my-2 text-sm">{toPersianDigits(p.completed)} از {toPersianDigits(p.total)} درس</p><button className={action} onClick={()=>open(p.track)}>مشاهده مسیر</button></article>)}</section>}
- {tab==="practice"&&<section className="space-y-4"><h2 className="text-2xl font-bold text-[#146C54]">تمرینگاه مهارت‌ها</h2><p className="text-sm">بازخورد از پیش تدوین‌شده؛ هنوز از هوش مصنوعی استفاده نمی‌شود.</p><div className="flex flex-wrap gap-2">{scenarios.map(s=><button key={s.id} className={s.id===scenarioId?action:"rounded-xl bg-white border px-4 py-2 text-sm"} onClick={()=>{setScenarioId(s.id);setChoice("");setSubmitted(false);}}>{s.title}</button>)}</div><article className={panel}><h3 className="font-bold">{scenario.title}</h3><p className="my-4 leading-7 text-sm">{scenario.context}</p><fieldset disabled={submitted} className="space-y-3"><legend className="mb-2 text-sm">پاسخ خود را انتخاب کن</legend>{scenario.options.map(o=><label key={o.id} className="flex items-center gap-3 rounded-xl border p-3 text-sm"><input type="radio" name="scenario" checked={choice===o.id} onChange={()=>setChoice(o.id)}/>{o.text}</label>)}</fieldset>{result?<div className="mt-4 space-y-3"><p className="rounded-xl bg-[#ECFDF5] p-4 text-sm">{result.feedback}</p><button className={action} onClick={()=>{setChoice("");setSubmitted(false);}}>تمرین دوباره</button></div>:<button className={action+" mt-4"} disabled={!choice} onClick={()=>setSubmitted(true)}>دریافت بازخورد</button>}</article></section>}
- <footer className="border-t py-4 text-xs text-[#52605B]">رویش · نسخه پیش‌نمایش · بدون ذخیره‌سازی داده یا ورود واقعی</footer></main></div>;
+ const next=lessons.find(l=>l.id===plan.find(p=>p.nextLessonId!==null)?.nextLessonId);
+ const selected=lessons.find(l=>l.id===lessonId&&l.skillSlug===track)??lessons.find(l=>l.skillSlug===track)!;
+ const selectedStatus=progress.find(p=>p.lessonId===selected.id)?.status;
+ const pct=Math.round(completed.length/lessons.length*100);
+ const filtered=skillCategories.filter(c=>{
+   const linked=skills.filter(s=>(c.tracks as readonly string[]).includes(s.slug));
+   return (!availableOnly||linked.length>0)&&normalizeSearch([c.title,c.description,...linked.flatMap(s=>[s.title,s.description])].join(" ")).includes(normalizeSearch(query));
+ });
+ function navigate(t:Tab){setTab(t);window.scrollTo({top:0,behavior:"instant"});}
+ function open(slug:string,id?:number){setTrack(slug);setLessonId(id??lessons.find(l=>l.skillSlug===slug&&progress.find(p=>p.lessonId===l.id)?.status==="in_progress")?.id??lessons.find(l=>l.skillSlug===slug)!.id);navigate("lessons");}
+ function chooseScenario(id:string){setScenarioId(id);setChoice("");setSubmitted(false);}
+ function markLesson(){if(selectedStatus==="in_progress")setCompleted(old=>old.includes(selected.id)?old:[...old,selected.id]);}
+ function submitPractice(){if(!choice||submitted)return;setSubmitted(true);setPracticed(old=>old.includes(scenarioId)?old:[...old,scenarioId]);}
+ function CourseCard({skill}:{skill:typeof skills[number]}){
+   const meta=tracks[skill.slug],Icon=meta.Icon;
+   const items=lessons.filter(l=>l.skillSlug===skill.slug);
+   const count=items.filter(l=>completed.includes(l.id)).length;
+   return <article className="ry-course"><div className={"ry-course-cover "+meta.tone}><span className="ry-course-number" aria-hidden="true">{meta.number}</span><div className="ry-cover-orbit"/><span className="ry-course-icon"><Icon size={34} strokeWidth={1.6}/></span><span className="ry-course-tag">{meta.tag}</span></div><div className="ry-course-body"><h3>{skill.title}</h3><p>{skill.subtitle}</p><div className="ry-course-meta"><span><BookOpen size={15}/> {fa(items.length)} درس</span><span><Clock size={15}/> {fa(items.reduce((sum,l)=>sum+l.durationMinutes,0))} دقیقه</span></div><progress className="ry-progress" value={count} max={items.length} aria-label={"پیشرفت "+skill.title}/><div className="ry-course-bottom"><small>{fa(count)} از {fa(items.length)} درس</small><button className="ry-text-button" onClick={()=>open(skill.slug)}>مشاهده مسیر <ArrowLeft size={17}/></button></div></div></article>
+ }
+ return <div className="ry-app" dir="rtl">
+  <aside className="ry-sidebar">
+    <button className="ry-brand-button" onClick={()=>navigate("home")} aria-label="رویش، داشبورد"><Brand/></button>
+    <div className="ry-sidebar-label">فضای یادگیری</div>
+    <nav aria-label="منوی اصلی" className="ry-nav">{tabs.map(({id,label,Icon})=><button key={id} type="button" aria-current={tab===id?"page":undefined} onClick={()=>navigate(id)} className={tab===id?"active":""}><Icon size={20} strokeWidth={1.8}/><span>{label}</span>{tab===id&&<span className="ry-nav-dot"/>}</button>)}</nav>
+    <div className="ry-sidebar-foot"><div className="ry-side-callout"><span className="ry-mini-icon"><Sparkles size={18}/></span><strong>قدم‌های کوچک، تغییرهای بزرگ</strong><p>با یک تمرین کوتاه، یادگیری امروزت را شروع کن.</p><button className="ry-text-button" onClick={()=>navigate("practice")}>یک تمرین انجام بده <ArrowLeft size={15}/></button></div><div className="ry-guest"><span className="ry-avatar">ر</span><div><strong>کاربر مهمان</strong><small>نسخه پیش‌نمایش</small></div></div></div>
+  </aside>
+  <div className="ry-shell">
+    <header className="ry-topbar"><div className="ry-mobile-brand"><Brand/></div><div className="ry-breadcrumb"><span>فضای یادگیری</span><span>/</span><strong>{tabs.find(t=>t.id===tab)?.label}</strong></div><div className="ry-top-actions"><button className="ry-search-shortcut" onClick={()=>{setQuery("");navigate("library")}} aria-label="جستجوی مهارت"><Search size={18}/><span>جستجوی مهارت‌ها</span></button><span className="ry-preview-badge"><span/> پیش‌نمایش</span></div></header>
+    <main className="ry-main" id="main-content">
+      {tab==="home"&&<>
+        <div className="ry-page-heading"><div><p className="ry-eyebrow">به رویش خوش اومدی</p><h1>امروز، برای خودت وقت بذار.</h1><p>یادگیری مهارت‌هایی که در زندگی و کار واقعاً به دردت می‌خورند.</p></div><span className="ry-heading-icon"><Sparkles size={25} strokeWidth={1.6}/></span></div>
+        <section className="ry-hero"><div className="ry-hero-copy"><span className="ry-hero-label"><span/> مسیر یادگیری تو</span><h2>رشد از یک قدم<br/>کوچک شروع می‌شود.</h2><p>{next?"درس کوتاه پیشنهادی: "+next.title:"تمام درس‌های فعلی را تکمیل کردی؛ حالا مهارت‌هایت را تمرین کن."}</p><button className="ry-hero-button" onClick={()=>next?open(next.skillSlug,next.id):navigate("practice")}>{next?"شروع یادگیری":"رفتن به تمرینگاه"} <ArrowDownLeft size={20}/></button></div><Illustration/></section>
+        <div className="ry-stats"><article className="ry-stat"><span className="ry-stat-icon mint"><BookOpen size={22}/></span><div><small>درس‌های تکمیل‌شده</small><strong>{fa(completed.length)} <span>/ {fa(lessons.length)}</span></strong></div></article><article className="ry-stat"><span className="ry-stat-icon lavender"><Target size={22}/></span><div><small>پیشرفت این نشست</small><strong>{fa(pct)}٪</strong></div><progress value={pct} max={100} className="ry-progress" aria-label="پیشرفت کلی"/></article><article className="ry-stat"><span className="ry-stat-icon peach"><MessageSquare size={22}/></span><div><small>سناریوهای تمرین‌شده</small><strong>{fa(practiced.length)} <span>/ {fa(scenarios.length)}</span></strong></div></article></div>
+        <section><div className="ry-section-heading"><div><h2>مسیرهای پیشنهادی</h2><p>مهارت مورد علاقه‌ات را انتخاب کن و از پایه یاد بگیر.</p></div><button className="ry-text-button" onClick={()=>navigate("library")}>همه مهارت‌ها <ArrowLeft size={18}/></button></div><div className="ry-courses">{skills.map(s=><CourseCard key={s.slug} skill={s}/>)}</div></section>
+        <section className="ry-practice-promo"><div className="ry-stat-icon lavender"><MessageSquare size={24}/></div><div><h2>یادگیری را به عمل تبدیل کن</h2><p>موقعیت‌های واقعی محل کار را تجربه کن و بازخورد آموزشی بگیر.</p></div><button className="ry-primary" onClick={()=>navigate("practice")}>ورود به تمرینگاه <ArrowLeft size={17}/></button></section>
+      </>}
+      {tab==="library"&&<>
+        <div className="ry-page-heading"><div><p className="ry-eyebrow">کشف و یادگیری</p><h1>کتابخانه مهارت‌ها</h1><p>مهارت‌های مورد نیازت را پیدا کن و مسیر رشد خودت را بساز.</p></div></div>
+        <div className="ry-filter"><label className="ry-search-field"><Search size={19}/><input aria-label="جستجوی مهارت" placeholder="نام مهارت، مثلاً مذاکره..." value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="ry-check"><input type="checkbox" checked={availableOnly} onChange={e=>setAvailableOnly(e.target.checked)}/> فقط مسیرهای آماده</label></div>
+        {!filtered.length&&<div className="ry-card ry-empty" role="status">مهارتی با این جستجو پیدا نشد.</div>}
+        <div className="ry-courses">{skills.filter(s=>filtered.some(c=>(c.tracks as readonly string[]).includes(s.slug))).map(s=><CourseCard key={s.slug} skill={s}/>)}</div>
+        {filtered.some(c=>!c.tracks.length)&&<section><div className="ry-section-heading"><div><h2>در مسیر توسعه</h2><p>این دسته‌ها هنوز درس آماده ندارند.</p></div></div><div className="ry-categories">{filtered.filter(c=>!c.tracks.length).map(c=><article className="ry-card" key={c.id}><span className="ry-muted-pill">به‌زودی</span><h3>{c.title}</h3><p>{c.description}</p></article>)}</div></section>}
+      </>}
+      {tab==="lessons"&&<>
+        <div className="ry-page-heading"><div><p className="ry-eyebrow">آکادمی رویش</p><h1>یادگیری گام‌به‌گام</h1><p>درس‌های کوتاه، تمرین کاربردی و پیشرفت در مسیر انتخابی.</p></div></div>
+        <div className="ry-chips">{skills.map(s=><button key={s.slug} aria-pressed={track===s.slug} className={track===s.slug?"active":""} onClick={()=>open(s.slug)}>{s.title}</button>)}</div>
+        <div className="ry-lesson-grid"><div className="ry-card ry-lesson-list"><h2>سرفصل‌ها</h2>{lessons.filter(l=>l.skillSlug===track).map(l=>{const status=progress.find(p=>p.lessonId===l.id)?.status;return <button key={l.id} aria-pressed={selected.id===l.id} className={selected.id===l.id?"active":""} onClick={()=>setLessonId(l.id)}><span className={"ry-lesson-index "+(status==="completed"?"done":"")}>{status==="completed"?<Check size={17}/>:status==="locked"?<Lock size={15}/>:fa(l.orderIndex)}</span><span><strong>{l.title}</strong><small>{fa(l.durationMinutes)} دقیقه</small></span></button>})}</div>
+        <article className="ry-card ry-lesson-detail"><div className="ry-lesson-head"><span className="ry-muted-pill">درس {fa(selected.orderIndex)}</span><span><Clock size={16}/> {fa(selected.durationMinutes)} دقیقه</span></div><h2>{selected.title}</h2><p className="ry-lead">{selected.subtitle}</p><p>{selected.videoSummary}</p><h3>آنچه یاد می‌گیری</h3><ul>{selected.keyTakeaways.map(t=><li key={t}>{t}</li>)}</ul><div className="ry-exercise"><h3><Target size={20}/> {selected.exerciseTitle}</h3><p>{selected.exerciseScenario}</p><ol>{selected.exerciseSteps.map(t=><li key={t}>{t}</li>)}</ol></div><div className="ry-lesson-footer"><button className="ry-primary" disabled={selectedStatus!=="in_progress"} onClick={markLesson}>{selectedStatus==="completed"?<><Check size={18}/> تکمیل شده</>:selectedStatus==="locked"?<><Lock size={16}/> ابتدا درس قبلی را تکمیل کن</>:<>درس را تکمیل کردم <Check size={18}/></>}</button>{selectedStatus==="completed"&&lessons.some(l=>l.skillSlug===track&&l.orderIndex===selected.orderIndex+1)&&<button className="ry-text-button" onClick={()=>open(track,lessons.find(l=>l.skillSlug===track&&l.orderIndex===selected.orderIndex+1)!.id)}>درس بعدی <ArrowLeft size={17}/></button>}</div></article></div>
+      </>}
+      {tab==="growth"&&<>
+        <div className="ry-page-heading"><div><p className="ry-eyebrow">رشد هدفمند</p><h1>مسیر رشد من</h1><p>بر اساس هدفی که انتخاب می‌کنی، ترتیب مسیرهای یادگیری را پیشنهاد می‌دهیم.</p></div></div>
+        <div className="ry-card ry-goal"><span className="ry-stat-icon mint"><Target size={25}/></span><label>دوست داری روی چه چیزی تمرکز کنی؟<span className="ry-select"><select value={goal} onChange={e=>setGoal(e.target.value)}>{growthGoals.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select><ChevronDown size={18}/></span><small>این پیشنهاد هنوز بر اساس آزمون فردی نیست.</small></label></div>
+        <div className="ry-timeline">{plan.map((p,i)=><article className="ry-card ry-plan" key={p.track}><span className="ry-plan-number">{fa(i+1)}</span><div><small>{p.reason}</small><h3>{skills.find(s=>s.slug===p.track)?.title}</h3><progress className="ry-progress" value={p.completed} max={p.total} aria-label="پیشرفت مسیر"/><p>{fa(p.completed)} از {fa(p.total)} درس تکمیل شده</p></div><button className="ry-primary" onClick={()=>open(p.track,p.nextLessonId??undefined)}>{p.completed===p.total?"مرور مسیر":"ادامه مسیر"} <ArrowLeft size={17}/></button></article>)}</div>
+      </>}
+      {tab==="practice"&&<>
+        <div className="ry-page-heading"><div><p className="ry-eyebrow">از دانش تا عمل</p><h1>تمرینگاه مهارت‌ها</h1><p>در یک موقعیت واقعی تصمیم بگیر و بازخورد آموزشی دریافت کن.</p></div></div>
+        <div className="ry-chips">{scenarios.map(s=><button key={s.id} aria-pressed={s.id===scenarioId} className={s.id===scenarioId?"active":""} onClick={()=>chooseScenario(s.id)}>{s.title}</button>)}</div>
+        <div className="ry-practice-grid"><article className="ry-card ry-scenario"><span className="ry-muted-pill">سناریوی {fa(scenarios.findIndex(s=>s.id===scenarioId)+1)} از {fa(scenarios.length)}</span><h2>{scenario.title}</h2><div className="ry-context">{scenario.context}</div><fieldset disabled={submitted}><legend>در این موقعیت چه پاسخی می‌دهی؟</legend>{scenario.options.map(o=><label key={o.id} className={"ry-option "+(choice===o.id?"selected":"")}><input type="radio" name="scenario" checked={choice===o.id} onChange={()=>setChoice(o.id)}/><span>{o.text}</span></label>)}</fieldset>{result?<div className="ry-feedback" role="status"><h3><Sparkles size={19}/> بازخورد آموزشی</h3><p>{result.feedback}</p><button className="ry-text-button" onClick={()=>{setChoice("");setSubmitted(false);}}><RotateCcw size={16}/> تمرین دوباره</button></div>:<button className="ry-primary" disabled={!choice} onClick={submitPractice}>دریافت بازخورد <ArrowLeft size={18}/></button>}</article><aside className="ry-card ry-practice-aside"><span className="ry-stat-icon lavender"><Sparkles size={24}/></span><h3>تمرین، نه امتحان</h3><p>اینجا فرصت داری تصمیم‌های مختلف را تجربه کنی. می‌توانی هر سناریو را دوباره انجام بدهی.</p><hr/><h3>پیشرفت این نشست</h3><progress className="ry-progress" value={practiced.length} max={scenarios.length} aria-label="پیشرفت تمرین‌ها"/><p>{fa(practiced.length)} از {fa(scenarios.length)} موقعیت</p><small>بازخوردها از پیش تدوین شده‌اند؛ مربی هوش مصنوعی هنوز فعال نیست.</small></aside></div>
+      </>}
+      <footer className="ry-footer"><span>رویش · مهارت‌هایی برای زندگی</span><span>پیش‌نمایش بدون حساب کاربری؛ تغییرات با تازه‌سازی صفحه پاک می‌شوند.</span></footer>
+    </main>
+  </div>
+ </div>;
 }
