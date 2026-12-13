@@ -1,0 +1,48 @@
+name: Publish Rooyesh preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rooyesh-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - name: Stage isolated static application
+        run: node scripts/prepare-pages.mjs "$RUNNER_TEMP/rooyesh-pages"
+      - name: Install dependencies and build
+        working-directory: ${{ runner.temp }}/rooyesh-pages
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run build
+          test -f out/index.html
+          test ! -d out/api
+          test ! -d out/admin
+          touch out/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/rooyesh-pages/out
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy static preview
+        id: deployment
+        uses: actions/deploy-pages@v4
