@@ -77,3 +77,6 @@ Run 49123676984: 60 CI tests and Pages passed; live 1/2, provider HTTP 200 and f
 
 ## F09a — weekly growth journal
 AI coach V2.2 passed live run 49124629399 (5/5 structured) and 62 CI tests. Added calendar-week goal/track snapshot, three self-reported learning/application tasks with suggested days 1/3/7, structured reflection/next action, 12-week local history, per-week delete and JSON export, ephemeral free note. Existing opt-in guest progress format remains backward compatible. Six domain tests; no new API, package, cloud storage or actual reminders. Manual UI and CI pending.
+
+## F10a — local growth analytics
+F09a CI 68/68 and Pages passed. Owner approved analytics. Added distinct catalog activity counts, 4/8/12-week journal summaries with unknown-vs-zero distinction, self-reported reflection/application counts, and explicit in-session Skill DNA baseline with full same-version item coverage per domain. No event tracking, new persisted fields, proficiency inference, cross-session comparison or remote calls. Six domain tests, CI/browser checks pending. Next: comprehensive review before pilot.

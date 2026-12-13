@@ -57,3 +57,6 @@ Revoke previously shared API tokens and create a fresh scoped token. Confirm Wor
 
 ## Guest growth journal
 Open Growth Plan and start a weekly plan. The selected goal and track stay fixed for that week. Three self-reported tasks and a structured reflection can be retained using existing opt-in browser storage (latest 12 weeks); individual weeks or all guest progress can be deleted. JSON export contains structured records only. Free notes are temporary and cleared on leaving the view or changing week. No AI calls or cloud sync; suggested review days are not notifications. Avoid personal or confidential information.
+
+## Growth analytics
+Open Growth Plan → Analytics (also accessible from the dashboard). Catalog totals count unique completed lessons and scenarios, not mastery or attempts. Weekly activity uses journal records only; unrecorded weeks are unknown, not zero. Compare Skill DNA only after explicitly selecting an in-session baseline and completing a new assessment with the same full three-question domain coverage. This is descriptive self-report, not validated growth measurement. No telemetry, new persisted fields, cloud sync or API.
