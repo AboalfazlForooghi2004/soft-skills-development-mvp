@@ -50,3 +50,6 @@ Owner requested minimal critical dependencies in the test environment. Added an 
 
 ## F04a — Skill DNA self-report prototype
 F02a CI and Pages deploy succeeded (21 tests). Added nine authored behavioral frequency questions across the three available tracks, explicit missing evidence, per-track minimum of two usable responses, deterministic self-report-based plan ordering only if all three tracks have enough responses. Explicit learning goal still takes precedence. Session memory only, no storage of answers or scores, no AI/DB/new dependency. Six additional domain tests, human content review and manual browser checks pending. Not validated for competence, personality, hiring or diagnosis.
+
+## F05a — structured Academy and optional AI drafts
+Skill DNA fixed TypeScript accumulator; 27 tests and Pages successful. Added measurable objectives, level markers and one knowledge check per existing lesson (15); new completion requires a correct check; previous completed lessons retained. Added optional local-only Cloudflare AI authoring adapter and CLI, no runtime dependency or published AI content. GPT-OSS-120B chosen for free-plan eligibility and reasoning capability; live inference and Persian quality not tested. Five additional domain/adapter tests (mocked network), human content review and manual UI checks pending. Full CMS remains pending.
