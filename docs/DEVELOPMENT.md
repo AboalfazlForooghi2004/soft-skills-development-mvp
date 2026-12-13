@@ -65,3 +65,6 @@ Business Lab passed 40 tests and build. Added optional loopback authenticated co
 
 ## F07b — live benchmark preparation
 F07a CI passed 47 tests; Pages deployed. Added five synthetic fixtures, bounded sequential benchmark, latency, validation report and a manual-only Actions workflow with scoped secrets and Free-plan confirmation. Three mock benchmark tests. No live call: DNS unavailable in development environment, fresh token and confirmed free plan required. Human quality assessment remains pending.
+
+## F07c — coach prompt v2 after live baseline
+Live run 49119668660 attempt 2 returned 5/5 structurally valid replies, mean 19.92s. Review revealed boundary advice contradicted learner's own deadline and sales feedback missed risk reduction via pilot. Added authored stage constraints across all 21 turns, concise 1–2 feedback items, Persian text/length checks, 1200 token cap, temperature 0.2, prompt version, optional provider usage telemetry, benchmark baseline comparison and per-case checkpoint. Five tests added. No semantic correctness guarantee; repeat live benchmark manually, review quality and actual quota separately. No new dependency or paid fallback.
