@@ -53,3 +53,6 @@ F02a CI and Pages deploy succeeded (21 tests). Added nine authored behavioral fr
 
 ## F05a — structured Academy and optional AI drafts
 Skill DNA fixed TypeScript accumulator; 27 tests and Pages successful. Added measurable objectives, level markers and one knowledge check per existing lesson (15); new completion requires a correct check; previous completed lessons retained. Added optional local-only Cloudflare AI authoring adapter and CLI, no runtime dependency or published AI content. GPT-OSS-120B chosen for free-plan eligibility and reasoning capability; live inference and Persian quality not tested. Five additional domain/adapter tests (mocked network), human content review and manual UI checks pending. Full CMS remains pending.
+
+## F06a — multi-turn authored simulation lab
+F05a passed 32 tests and Pages deployment. Added three distinct versioned simulations with three turns each, choice-dependent authored reactions and evidence linked to decisions, not competency scores. Optional free-text rehearsal and self-checklist remain ephemeral; they do not influence computed feedback. Quick exercises and their progress remain intact; new IDs are separate and recorded only after completion. Five engine tests added. No AI call, new package, backend or database changes. CI, manual UI and human content review pending.
