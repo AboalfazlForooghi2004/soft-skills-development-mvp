@@ -44,3 +44,6 @@
 
 ## F01 — Guest progress (public preview)
 Opt-in browser localStorage for lesson identifiers, completed scenario identifiers, and selected goal. Versioned format, validation, stable track/order keys, explicit clear, storage failure feedback, and domain tests. No personal details, cloud sync, or database changes. Browser checks and owner acceptance remain pending. See ROADMAP.fa.md.
+
+## F02a — optional loopback-only test backend
+Owner requested minimal critical dependencies in the test environment. Added an optional Node built-in HTTP gate for the existing static export, random access code, one expiring in-memory session, cookie protections, origin/host checks, bounded requests, failed-login limit and static file containment. Three HTTP integration tests. No cloud dependency, database changes or production authentication; F02b remains deferred. F01 CI and Pages deploy succeeded (18 domain tests). F02a manual browser acceptance and CI pending.

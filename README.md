@@ -35,3 +35,13 @@ Set `ROOYESH_PUBLIC_PREVIEW=true` in production and leave `ROOYESH_DEMO_MODE=fal
 
 ## GitHub Pages preview
 The `Publish Rooyesh preview` workflow builds an isolated static copy of the public preview and publishes only `out/`. It excludes API and admin routes and does not use any database or secrets. Enable once under repository Settings → Pages → Build and deployment → Source → GitHub Actions, then run the workflow or rerun its failed deploy job. Expected URL: https://aboalfazlforooghi2004.github.io/soft-skills-development-mvp/. Guest progress can optionally be saved in the current browser; it is not synchronized or sent to the server. Users can clear it at any time. The full server app remains unchanged. The static preview is not a production release.
+
+## Optional local protected test preview (F02a)
+No additional npm package, database, SMS, cloud provider or account is required. Build the isolated static preview in a fresh directory outside the repo, then use the optional local test server:
+```bash
+STAGE="$(mktemp -d)/preview"
+node scripts/prepare-pages.mjs "$STAGE"
+(cd "$STAGE" && npm install --no-audit --no-fund && npm run build)
+node scripts/local-test-server.mjs "$STAGE/out" 3000
+```
+Open the printed 127.0.0.1 login URL and enter the random access code printed in the terminal. The test gate binds only to IPv4 loopback, uses an expiring HttpOnly/SameSite cookie and rotates a single in-memory session. Restart revokes access sessions. The browser's optional guest progress is separate and survives logout/restart until cleared. Never expose this HTTP-only test server via a tunnel/proxy/public network; it is not production auth, account registration or cloud synchronization. Public GitHub Pages stays independent. No personal data should be entered. To log out via the local browser, close the server (Ctrl+C); an authenticated same-origin POST to /_test/logout also revokes the session. 
