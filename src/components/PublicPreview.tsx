@@ -22,7 +22,7 @@ export function PublicPreview(){
  const scenario=scenarios.find(s=>s.id===scenarioId)!;
  const result=submitted?evaluateChoice(scenario,choice):null;
  const progress:ProgressItem[]=lessons.map(l=>({id:l.id,userId:0,lessonId:l.id,skillSlug:l.skillSlug,status:completed.includes(l.id)?"completed":l.orderIndex===1||lessons.some(p=>p.skillSlug===l.skillSlug&&p.orderIndex===l.orderIndex-1&&completed.includes(p.id))?"in_progress":"locked",lastSelfRating:null,completedAt:null}));
- const plan=buildLearningPlan({goalId:goal,commScore:0,timeScore:0,eqScore:0,lessons,progress});
+ const plan=buildLearningPlan({goalId:goal,assessmentCompleted:false,commScore:0,timeScore:0,eqScore:0,lessons,progress});
  function open(slug:string){setTrack(slug);setTab("lessons");}
  const panel="rounded-3xl border border-[#146C54]/15 bg-white p-5 sm:p-7 shadow-sm";
  const action="rounded-xl bg-[#146C54] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40";
