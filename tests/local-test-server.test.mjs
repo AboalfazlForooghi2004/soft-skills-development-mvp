@@ -5,19 +5,19 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createTestServer} from "../scripts/local-test-server.mjs";
 const prefix="/soft-skills-development-mvp/";
-async function setup(t){
+async function setup(t,coach=null){
  const directory=await mkdtemp(join(tmpdir(),"rooyesh-test-"));
  await writeFile(join(directory,"index.html"),"<h1>Rooyesh</h1>");
  await mkdir(join(directory,"_next"));await writeFile(join(directory,"_next","asset.js"),"test");
  const outside=await mkdtemp(join(tmpdir(),"rooyesh-outside-"));await writeFile(join(outside,"secret.txt"),"secret");await symlink(join(outside,"secret.txt"),join(directory,"link.txt"));
  let time=100000;
- const app=await createTestServer({directory,now:()=>time});
+ const app=await createTestServer({directory,now:()=>time,coach});
  const port=await app.listen();const origin="http://127.0.0.1:"+port;
  t.after(async()=>{app.server.closeAllConnections();await new Promise(r=>app.server.close(r));await rm(directory,{recursive:true,force:true});await rm(outside,{recursive:true,force:true});});
  const get=(path,cookie)=>fetch(origin+path,{redirect:"manual",headers:cookie?{cookie}:{}});
  const post=(path,code,extra={})=>fetch(origin+path,{method:"POST",redirect:"manual",headers:{origin,"content-type":"application/x-www-form-urlencoded",...extra},body:new URLSearchParams({code})});
  const login=async()=>{const res=await post("/_test/login",app.code);assert.equal(res.status,303);const header=res.headers.get("set-cookie");assert.match(header,/HttpOnly; SameSite=Strict/);return header.split(";")[0];};
- return {app,get,post,login,advance:n=>{time+=n}};
+ return {app,get,post,login,origin,advance:n=>{time+=n}};
 }
 test("local test server protects preview and assets and supports logout",async t=>{
  const {app,get,post,login}=await setup(t);assert.equal(app.server.address().address,"127.0.0.1");
@@ -43,3 +43,6 @@ test("session expiry and rotation reject stale tokens",async t=>{
  assert.equal((await get(prefix,first)).status,303);assert.equal((await get(prefix,second)).status,200);
  advance(3600001);assert.equal((await get(prefix,second)).status,303);
 });
+
+test("coach endpoint requires valid session and same origin; disabled by default",async t=>{const {origin,get,login}=await setup(t);const cookie=await login();const send=(headers={})=>fetch(origin+"/_test/coach",{method:"POST",redirect:"manual",headers:{origin,"content-type":"application/json",...headers},body:"{}"});assert.equal((await send()).status,401);assert.equal((await send({cookie,origin:"http://example.test"})).status,403);assert.equal((await send({cookie})).status,503);assert.equal((await (await get("/_test/coach",cookie)).json()).enabled,false);});
+test("authorized coach requests reach only the injected adapter",async t=>{let count=0;const coach={status:()=>({enabled:true,remaining:1}),evaluate:async body=>{count++;assert.equal(body.consent,true);return {status:200,result:{model:"mock",feedback:[]}};}};const {origin,login,get}=await setup(t,coach);const cookie=await login();assert.equal((await (await get("/_test/coach",cookie)).json()).enabled,true);const r=await fetch(origin+"/_test/coach",{method:"POST",headers:{origin,cookie,"content-type":"application/json"},body:JSON.stringify({consent:true})});assert.equal(r.status,200);assert.equal(count,1);});

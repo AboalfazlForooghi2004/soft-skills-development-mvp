@@ -59,3 +59,6 @@ F05a passed 32 tests and Pages deployment. Added three distinct versioned simula
 
 ## F08a — Business Lab on shared engine
 F06a passed all 37 tests and Pages deploy. Added four authored business simulations (sales, contract negotiation, interview, leadership), three turns each, using the existing SimulationLab and replay engine. Optional per-scenario rubric labels support business value and risk without changing the existing soft-skill rubric. One practice hub with three categories, same guest progress, no additional package/cloud API or DB. Three tests added; CI, browser checks and human review pending.
+
+## F07a — optional AI coach feedback
+Business Lab passed 40 tests and build. Added optional loopback authenticated coach endpoint, catalog-backed input, explicit per-call consent, fixed GPT-OSS-120B, evidence substring validation, structured feedback, request size/time/cooldown/in-memory daily attempt cap, offline fallback, no storage or public provider calls. Seven added tests (five adapter, two HTTP); mock only. No dependencies or actual API calls. Live quality, free-plan verification, manual browser tests and full multi-turn AI roleplay remain pending.
