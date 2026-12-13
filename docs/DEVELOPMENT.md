@@ -74,3 +74,6 @@ Live V2 run 49121671426 failed first fixture with invalid_feedback (17.987s); ca
 
 ## F07c recovery — prompt v2.2
 Run 49123676984: 60 CI tests and Pages passed; live 1/2, provider HTTP 200 and finish stop for both, second invalid_json. First still suggested work before learner deadline. Request explicit JSON object mode experimentally (model parameter listed, support list ambiguous); simplify structural prompt with valid example; restrict opening boundary rubric and strengthen deadline constraint. Synthetic-only raw invalid artifact via explicit CLI callback; normal user-facing path retains no raw content. Two regression tests. No additional dependencies, no automatic retry, no confirmed live improvement yet.
+
+## F09a — weekly growth journal
+AI coach V2.2 passed live run 49124629399 (5/5 structured) and 62 CI tests. Added calendar-week goal/track snapshot, three self-reported learning/application tasks with suggested days 1/3/7, structured reflection/next action, 12-week local history, per-week delete and JSON export, ephemeral free note. Existing opt-in guest progress format remains backward compatible. Six domain tests; no new API, package, cloud storage or actual reminders. Manual UI and CI pending.

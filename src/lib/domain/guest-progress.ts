@@ -1,5 +1,5 @@
 export const GUEST_PROGRESS_KEY = "rooyesh.guest-progress.v1";
-export type GuestProgress={version:1;completed:string[];practiced:string[];goal:string};
+export type GuestProgress={version:1;completed:string[];practiced:string[];goal:string;journal?:JournalWeek[]};
 export type GuestCatalog={lessons:readonly {skillSlug:string;orderIndex:number}[];scenarios:readonly string[];goals:readonly string[]};
 export const lessonKey=(lesson:{skillSlug:string;orderIndex:number})=>lesson.skillSlug+":"+lesson.orderIndex;
 export function emptyGuestProgress():GuestProgress{return {version:1,completed:[],practiced:[],goal:"balanced"};}
@@ -17,6 +17,52 @@ export function decodeGuestProgress(raw:string|null,catalog:GuestCatalog):GuestP
     completed.push(key);
    }
   }
-  return {version:1,completed,practiced:catalog.scenarios.filter(id=>v.practiced.includes(id)),goal:catalog.goals.includes(v.goal)?v.goal:"balanced"};
+  const result:GuestProgress={version:1,completed,practiced:catalog.scenarios.filter(id=>v.practiced.includes(id)),goal:catalog.goals.includes(v.goal)?v.goal:"balanced"};
+  if(Array.isArray(v.journal))result.journal=validateJournal(v.journal,catalog.goals);
+  return result;
  }catch{return null;}
 }
+
+export const JOURNAL_LIMIT=12;
+export const journalTasks=["learn","practice","apply"] as const;
+export type JournalTask=typeof journalTasks[number];
+export const journalOutcomes=["helpful","needs-practice","no-opportunity"] as const;
+export type JournalOutcome=typeof journalOutcomes[number];
+export const journalNextSteps=["repeat","simplify","new-context"] as const;
+export type JournalNext=typeof journalNextSteps[number];
+export type JournalWeek={week:string;goal:string;track:string;done:JournalTask[];outcome:JournalOutcome|null;next:JournalNext|null};
+const journalTracks=["communication","time-focus","emotional-intelligence"];
+export function localWeekKey(date:Date){
+ const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+ d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+ return d.toISOString().slice(0,10);
+}
+export function validWeekKey(key:unknown):key is string{
+ if(typeof key!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(key))return false;
+ const d=new Date(key+"T00:00:00Z");
+ return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===key&&d.getUTCDay()===1;
+}
+export function validateJournal(raw:unknown,goals:readonly string[]):JournalWeek[]{
+ if(!Array.isArray(raw))return [];
+ const byWeek=new Map<string,JournalWeek>();
+ for(const v of raw.slice(0,100)){
+  if(!v||typeof v!=="object"||!validWeekKey(v.week)||!goals.includes(v.goal)||!journalTracks.includes(v.track)||!Array.isArray(v.done)||byWeek.has(v.week))continue;
+  const done=journalTasks.filter(t=>v.done.includes(t));
+  const outcome=journalOutcomes.includes(v.outcome)?v.outcome as JournalOutcome:null;
+  const next=journalNextSteps.includes(v.next)?v.next as JournalNext:null;
+  byWeek.set(v.week,{week:v.week,goal:v.goal,track:v.track,done,outcome,next:outcome?next:null});
+ }
+ return [...byWeek.values()].sort((a,b)=>b.week.localeCompare(a.week)).slice(0,JOURNAL_LIMIT);
+}
+export function startJournalWeek(weeks:JournalWeek[],week:string,goal:string,track:string,goals:readonly string[]){
+ if(!validWeekKey(week)||!goals.includes(goal)||!journalTracks.includes(track)||weeks.some(w=>w.week===week))return weeks;
+ return validateJournal([{week,goal,track,done:[],outcome:null,next:null},...weeks],goals);
+}
+export function updateJournalWeek(weeks:JournalWeek[],week:string,patch:Partial<Pick<JournalWeek,"done"|"outcome"|"next">>,goals:readonly string[]){
+ return validateJournal(weeks.map(w=>w.week===week?{...w,...patch}:w),goals);
+}
+export const journalActions:Record<string,string>={
+ communication:"در یک گفت‌وگوی واقعی، منظور طرف مقابل را بازگو کن و یک سؤال روشن‌کننده بپرس.",
+ "time-focus":"یک کار مهم را انتخاب کن، زمان تمرکز مشخص کن و نتیجه را با هدف اولیه مقایسه کن.",
+ "emotional-intelligence":"در یک موقعیت پرفشار، قبل از پاسخ مکث کن و برداشت خود را از واقعیت جدا کن."
+};
