@@ -1,7 +1,7 @@
 "use client";
 
 import {useState} from "react";
-import {ArrowDownLeft, ArrowLeft, BookOpen, Check, ChevronDown, Clock, Compass, HeartHandshake, Home, Lock, MessageSquare, RotateCcw, Search, Sparkles, Target} from "lucide-react";
+import {ArrowDownLeft, ArrowLeft, BookOpen, Check, ClipboardCheck, ChevronDown, Clock, Compass, HeartHandshake, Home, Lock, MessageSquare, RotateCcw, Search, Sparkles, Target} from "lucide-react";
 import {LESSONS_SEED, SKILLS_SEED, toPersianDigits as fa} from "@/lib/rooyesh-data";
 import {scenarios, evaluateChoice} from "@/lib/domain/practice";
 import {buildLearningPlan,growthGoals} from "@/lib/domain/learning-plan";
@@ -9,14 +9,17 @@ import {skillCategories,normalizeSearch} from "@/lib/domain/catalog";
 import type {ProgressItem} from "@/components/LearningPathView";
 import {useGuestProgress} from "@/lib/use-guest-progress";
 import {lessonKey} from "@/lib/domain/guest-progress";
+import {SkillDna} from "@/components/SkillDna";
+import {dnaPlannerInput,type DnaResult} from "@/lib/domain/skill-dna";
 import "./public-preview.css";
 
 const skills=SKILLS_SEED.map((s,i)=>({...s,id:i+1}));
 const lessons=LESSONS_SEED.map((l,i)=>({...l,id:i+1}));
 const guestCatalog={lessons,scenarios:scenarios.map(s=>s.id),goals:growthGoals.map(g=>g.id)};
-type Tab="home"|"library"|"lessons"|"practice"|"growth";
+type Tab="home"|"library"|"lessons"|"practice"|"growth"|"dna";
 const tabs=[
  {id:"home",label:"داشبورد",Icon:Home},
+ {id:"dna",label:"مهارت‌های من",Icon:ClipboardCheck},
  {id:"library",label:"کشف مهارت‌ها",Icon:Compass},
  {id:"lessons",label:"آکادمی",Icon:BookOpen},
  {id:"growth",label:"مسیر رشد من",Icon:Target},
@@ -46,6 +49,7 @@ function Illustration(){return <svg className="ry-illustration" viewBox="0 0 360
 
 export function PublicPreview(){
  const [tab,setTab]=useState<Tab>("home");
+ const [dna,setDna]=useState<DnaResult|null>(null);
  const [track,setTrack]=useState<string>(skills[0].slug);
  const [lessonId,setLessonId]=useState(lessons[0].id);
  const guest=useGuestProgress(guestCatalog);
@@ -62,7 +66,7 @@ export function PublicPreview(){
  const scenario=scenarios.find(s=>s.id===scenarioId)!;
  const result=submitted?evaluateChoice(scenario,choice):null;
  const progress:ProgressItem[]=lessons.map(l=>({id:l.id,userId:0,lessonId:l.id,skillSlug:l.skillSlug,status:completed.includes(l.id)?"completed":l.orderIndex===1||lessons.some(p=>p.skillSlug===l.skillSlug&&p.orderIndex===l.orderIndex-1&&completed.includes(p.id))?"in_progress":"locked",lastSelfRating:null,completedAt:null}));
- const plan=buildLearningPlan({goalId:goal,assessmentCompleted:false,commScore:0,timeScore:0,eqScore:0,lessons,progress});
+ const plan=buildLearningPlan({goalId:goal,...dnaPlannerInput(dna),lessons,progress});
  const next=lessons.find(l=>l.id===plan.find(p=>p.nextLessonId!==null)?.nextLessonId);
  const selected=lessons.find(l=>l.id===lessonId&&l.skillSlug===track)??lessons.find(l=>l.skillSlug===track)!;
  const selectedStatus=progress.find(p=>p.lessonId===selected.id)?.status;
@@ -96,9 +100,11 @@ export function PublicPreview(){
         <div className="ry-page-heading"><div><p className="ry-eyebrow">به رویش خوش اومدی</p><h1>امروز، برای خودت وقت بذار.</h1><p>یادگیری مهارت‌هایی که در زندگی و کار واقعاً به دردت می‌خورند.</p></div><span className="ry-heading-icon"><Sparkles size={25} strokeWidth={1.6}/></span></div>
         <section className="ry-hero"><div className="ry-hero-copy"><span className="ry-hero-label"><span/> مسیر یادگیری تو</span><h2>رشد از یک قدم<br/>کوچک شروع می‌شود.</h2><p>{next?"درس کوتاه پیشنهادی: "+next.title:"تمام درس‌های فعلی را تکمیل کردی؛ حالا مهارت‌هایت را تمرین کن."}</p><button className="ry-hero-button" onClick={()=>next?open(next.skillSlug,next.id):navigate("practice")}>{next?"شروع یادگیری":"رفتن به تمرینگاه"} <ArrowDownLeft size={20}/></button></div><Illustration/></section>
         <div className="ry-stats"><article className="ry-stat"><span className="ry-stat-icon mint"><BookOpen size={22}/></span><div><small>درس‌های تکمیل‌شده</small><strong>{fa(completed.length)} <span>/ {fa(lessons.length)}</span></strong></div></article><article className="ry-stat"><span className="ry-stat-icon lavender"><Target size={22}/></span><div><small>پیشرفت یادگیری</small><strong>{fa(pct)}٪</strong></div><progress value={pct} max={100} className="ry-progress" aria-label="پیشرفت کلی"/></article><article className="ry-stat"><span className="ry-stat-icon peach"><MessageSquare size={22}/></span><div><small>سناریوهای تمرین‌شده</small><strong>{fa(practiced.length)} <span>/ {fa(scenarios.length)}</span></strong></div></article></div>
+        <section className="ry-practice-promo"><div className="ry-stat-icon mint"><ClipboardCheck size={24}/></div><div><h2>{dna?"نقشه مهارت‌های تو آماده است":"نقطه شروع رشدت را پیدا کن"}</h2><p>{dna?"خلاصه خودارزیابی این نشست را ببین و مسیرت را مرور کن.":"با ۹ پرسش رفتاری، نیازهای یادگیری خودت را مرور کن."}</p></div><button className="ry-primary" onClick={()=>navigate("dna")}>{dna?"مشاهده نتیجه":"شروع Skill DNA"} <ArrowLeft size={17}/></button></section>
         <section><div className="ry-section-heading"><div><h2>مسیرهای پیشنهادی</h2><p>مهارت مورد علاقه‌ات را انتخاب کن و از پایه یاد بگیر.</p></div><button className="ry-text-button" onClick={()=>navigate("library")}>همه مهارت‌ها <ArrowLeft size={18}/></button></div><div className="ry-courses">{skills.map(s=><CourseCard key={s.slug} skill={s}/>)}</div></section>
         <section className="ry-practice-promo"><div className="ry-stat-icon lavender"><MessageSquare size={24}/></div><div><h2>یادگیری را به عمل تبدیل کن</h2><p>موقعیت‌های واقعی محل کار را تجربه کن و بازخورد آموزشی بگیر.</p></div><button className="ry-primary" onClick={()=>navigate("practice")}>ورود به تمرینگاه <ArrowLeft size={17}/></button></section>
       </>}
+      {tab==="dna"&&<SkillDna result={dna} onComplete={setDna} onReset={()=>setDna(null)} onPlan={()=>navigate("growth")}/>}
       {tab==="library"&&<>
         <div className="ry-page-heading"><div><p className="ry-eyebrow">کشف و یادگیری</p><h1>کتابخانه مهارت‌ها</h1><p>مهارت‌های مورد نیازت را پیدا کن و مسیر رشد خودت را بساز.</p></div></div>
         <div className="ry-filter"><label className="ry-search-field"><Search size={19}/><input aria-label="جستجوی مهارت" placeholder="نام مهارت، مثلاً مذاکره..." value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="ry-check"><input type="checkbox" checked={availableOnly} onChange={e=>setAvailableOnly(e.target.checked)}/> فقط مسیرهای آماده</label></div>
@@ -114,7 +120,7 @@ export function PublicPreview(){
       </>}
       {tab==="growth"&&<>
         <div className="ry-page-heading"><div><p className="ry-eyebrow">رشد هدفمند</p><h1>مسیر رشد من</h1><p>بر اساس هدفی که انتخاب می‌کنی، ترتیب مسیرهای یادگیری را پیشنهاد می‌دهیم.</p></div></div>
-        <div className="ry-card ry-goal"><span className="ry-stat-icon mint"><Target size={25}/></span><label>دوست داری روی چه چیزی تمرکز کنی؟<span className="ry-select"><select value={goal} disabled={!guest.ready} onChange={e=>guest.save({...guestState,goal:e.target.value})}>{growthGoals.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select><ChevronDown size={18}/></span><small>این پیشنهاد هنوز بر اساس آزمون فردی نیست.</small></label></div>
+        <div className="ry-card ry-goal"><span className="ry-stat-icon mint"><Target size={25}/></span><label>دوست داری روی چه چیزی تمرکز کنی؟<span className="ry-select"><select value={goal} disabled={!guest.ready} onChange={e=>guest.save({...guestState,goal:e.target.value})}>{growthGoals.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select><ChevronDown size={18}/></span><small>{dna?.readyForPlan?"هدف انتخابی در اولویت است؛ خودارزیابی این نشست نیز برای مرتب‌سازی سایر مسیرها استفاده می‌شود.":"پیشنهاد فعلاً بر اساس هدف انتخابی است؛ برای شناخت بیشتر، Skill DNA را انجام بده."}</small></label></div>
         <div className="ry-timeline">{plan.map((p,i)=><article className="ry-card ry-plan" key={p.track}><span className="ry-plan-number">{fa(i+1)}</span><div><small>{p.reason}</small><h3>{skills.find(s=>s.slug===p.track)?.title}</h3><progress className="ry-progress" value={p.completed} max={p.total} aria-label="پیشرفت مسیر"/><p>{fa(p.completed)} از {fa(p.total)} درس تکمیل شده</p></div><button className="ry-primary" onClick={()=>open(p.track,p.nextLessonId??undefined)}>{p.completed===p.total?"مرور مسیر":"ادامه مسیر"} <ArrowLeft size={17}/></button></article>)}</div>
       </>}
       {tab==="practice"&&<>
@@ -122,7 +128,7 @@ export function PublicPreview(){
         <div className="ry-chips">{scenarios.map(s=><button key={s.id} aria-pressed={s.id===scenarioId} className={s.id===scenarioId?"active":""} onClick={()=>chooseScenario(s.id)}>{s.title}</button>)}</div>
         <div className="ry-practice-grid"><article className="ry-card ry-scenario"><span className="ry-muted-pill">سناریوی {fa(scenarios.findIndex(s=>s.id===scenarioId)+1)} از {fa(scenarios.length)}</span><h2>{scenario.title}</h2><div className="ry-context">{scenario.context}</div><fieldset disabled={submitted}><legend>در این موقعیت چه پاسخی می‌دهی؟</legend>{scenario.options.map(o=><label key={o.id} className={"ry-option "+(choice===o.id?"selected":"")}><input type="radio" name="scenario" checked={choice===o.id} onChange={()=>setChoice(o.id)}/><span>{o.text}</span></label>)}</fieldset>{result?<div className="ry-feedback" role="status"><h3><Sparkles size={19}/> بازخورد آموزشی</h3><p>{result.feedback}</p><button className="ry-text-button" onClick={()=>{setChoice("");setSubmitted(false);}}><RotateCcw size={16}/> تمرین دوباره</button></div>:<button className="ry-primary" disabled={!guest.ready||!choice} onClick={submitPractice}>دریافت بازخورد <ArrowLeft size={18}/></button>}</article><aside className="ry-card ry-practice-aside"><span className="ry-stat-icon lavender"><Sparkles size={24}/></span><h3>تمرین، نه امتحان</h3><p>اینجا فرصت داری تصمیم‌های مختلف را تجربه کنی. می‌توانی هر سناریو را دوباره انجام بدهی.</p><hr/><h3>پیشرفت یادگیری</h3><progress className="ry-progress" value={practiced.length} max={scenarios.length} aria-label="پیشرفت تمرین‌ها"/><p>{fa(practiced.length)} از {fa(scenarios.length)} موقعیت</p><small>بازخوردها از پیش تدوین شده‌اند؛ مربی هوش مصنوعی هنوز فعال نیست.</small></aside></div>
       </>}
-      <section className="ry-card ry-guest-settings" aria-label="تنظیمات ذخیره پیشرفت"><div><h3>پیشرفت من در این مرورگر</h3><p>{guest.remember?"ذخیره محلی فعال است؛ پیشرفت در همین مرورگر باقی می‌ماند.":"در حالت مهمان، پیشرفت فقط تا زمانی که صفحه باز است حفظ می‌شود."}</p><small>فقط شناسه درس‌ها، تمرین‌ها و هدف انتخابی ذخیره می‌شوند؛ بدون حساب، اطلاعات هویتی یا ارسال به سرور. روی دستگاه مشترک ذخیره را فعال نکن.</small>{guest.warning&&<p role="status">{guest.warning}</p>}</div><div className="ry-guest-actions">{!guest.remember&&<button className="ry-primary" disabled={!guest.ready} onClick={guest.enable}>ذخیره در این مرورگر</button>}{!confirmClear?<button className="ry-text-button" disabled={!guest.ready} onClick={()=>setConfirmClear(true)}>پاک کردن پیشرفت</button>:<><span>همه پیشرفت مهمان پاک شود؟</span><button className="ry-primary" onClick={()=>{guest.clear();setConfirmClear(false);setChoice("");setSubmitted(false);}}>بله، پاک شود</button><button className="ry-text-button" onClick={()=>setConfirmClear(false)}>انصراف</button></>}</div></section>
+      <section className="ry-card ry-guest-settings" aria-label="تنظیمات ذخیره پیشرفت"><div><h3>پیشرفت من در این مرورگر</h3><p>{guest.remember?"ذخیره محلی فعال است؛ پیشرفت در همین مرورگر باقی می‌ماند.":"در حالت مهمان، پیشرفت فقط تا زمانی که صفحه باز است حفظ می‌شود."}</p><small>فقط شناسه درس‌ها، تمرین‌ها و هدف انتخابی ذخیره می‌شوند؛ بدون حساب، اطلاعات هویتی یا ارسال به سرور. روی دستگاه مشترک ذخیره را فعال نکن.</small>{guest.warning&&<p role="status">{guest.warning}</p>}</div><div className="ry-guest-actions">{!guest.remember&&<button className="ry-primary" disabled={!guest.ready} onClick={guest.enable}>ذخیره در این مرورگر</button>}{!confirmClear?<button className="ry-text-button" disabled={!guest.ready} onClick={()=>setConfirmClear(true)}>پاک کردن پیشرفت</button>:<><span>همه پیشرفت مهمان پاک شود؟</span><button className="ry-primary" onClick={()=>{guest.clear();setDna(null);setConfirmClear(false);setChoice("");setSubmitted(false);}}>بله، پاک شود</button><button className="ry-text-button" onClick={()=>setConfirmClear(false)}>انصراف</button></>}</div></section>
       <footer className="ry-footer"><span>رویش · مهارت‌هایی برای زندگی</span><span>پیش‌نمایش بدون حساب کاربری و همگام‌سازی ابری.</span></footer>
     </main>
   </div>

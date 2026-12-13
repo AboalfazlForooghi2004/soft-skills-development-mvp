@@ -1,0 +1,11 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {evaluateSkillDna,skillDnaQuestions,dnaPlannerInput} from "../src/lib/domain/skill-dna.ts";
+import {buildLearningPlan} from "../src/lib/domain/learning-plan.ts";
+const all=id=>Object.fromEntries(skillDnaQuestions.map(q=>[q.id,id]));
+test("complete self-report uses only valid answer IDs",()=>{const r=evaluateSkillDna(all("often"));assert.equal(r.readyForPlan,true);assert.deepEqual(r.tracks.map(t=>t.score),[67,67,67]);assert.equal(r.priority.length,3);});
+test("no opportunity is missing evidence, not zero",()=>{const r=evaluateSkillDna({...all("usually"),c1:"no-opportunity",c2:"no-opportunity"});assert.equal(r.tracks[0].score,null);assert.equal(r.tracks[0].answered,1);assert.equal(r.readyForPlan,false);assert.deepEqual(r.priority,[]);assert.equal(dnaPlannerInput(r).assessmentCompleted,false);});
+test("two valid answers can provide an approximate score",()=>{const r=evaluateSkillDna({...all("often"),t1:"rarely",t2:"usually",t3:"no-opportunity"});assert.equal(r.tracks[1].score,50);assert.deepEqual(r.priority,["time-focus"]);});
+test("invalid or incomplete submissions are rejected",()=>{for(const x of [null,[],{}, {...all("often"),c1:99},{...all("often"),extra:"often"}])assert.equal(evaluateSkillDna(x),null);});
+test("all no-opportunity results remain unknown; actual rarely is zero",()=>{assert.deepEqual(evaluateSkillDna(all("no-opportunity")).tracks.map(t=>t.score),[null,null,null]);assert.deepEqual(evaluateSkillDna(all("rarely")).tracks.map(t=>t.score),[0,0,0]);});
+test("planner prioritizes supported self-report for balanced goals but respects explicit goal",()=>{const r=evaluateSkillDna({...all("usually"),t1:"rarely",t2:"rarely",t3:"rarely"});const input={...dnaPlannerInput(r),goalId:"balanced",lessons:[{id:1,skillSlug:"communication",orderIndex:1,durationMinutes:5},{id:2,skillSlug:"time-focus",orderIndex:1,durationMinutes:5},{id:3,skillSlug:"emotional-intelligence",orderIndex:1,durationMinutes:5}],progress:[{lessonId:1,status:"in_progress"},{lessonId:2,status:"in_progress"},{lessonId:3,status:"in_progress"}]};assert.equal(buildLearningPlan(input)[0].track,"time-focus");assert.equal(buildLearningPlan({...input,goalId:"meetings"})[0].track,"communication");});

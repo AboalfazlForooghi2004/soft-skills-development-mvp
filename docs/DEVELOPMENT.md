@@ -47,3 +47,6 @@ Opt-in browser localStorage for lesson identifiers, completed scenario identifie
 
 ## F02a — optional loopback-only test backend
 Owner requested minimal critical dependencies in the test environment. Added an optional Node built-in HTTP gate for the existing static export, random access code, one expiring in-memory session, cookie protections, origin/host checks, bounded requests, failed-login limit and static file containment. Three HTTP integration tests. No cloud dependency, database changes or production authentication; F02b remains deferred. F01 CI and Pages deploy succeeded (18 domain tests). F02a manual browser acceptance and CI pending.
+
+## F04a — Skill DNA self-report prototype
+F02a CI and Pages deploy succeeded (21 tests). Added nine authored behavioral frequency questions across the three available tracks, explicit missing evidence, per-track minimum of two usable responses, deterministic self-report-based plan ordering only if all three tracks have enough responses. Explicit learning goal still takes precedence. Session memory only, no storage of answers or scores, no AI/DB/new dependency. Six additional domain tests, human content review and manual browser checks pending. Not validated for competence, personality, hiring or diagnosis.
