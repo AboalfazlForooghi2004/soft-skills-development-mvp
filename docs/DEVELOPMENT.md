@@ -71,3 +71,6 @@ Live run 49119668660 attempt 2 returned 5/5 structurally valid replies, mean 19.
 
 ## F07c recovery — prompt v2.1
 Live V2 run 49121671426 failed first fixture with invalid_feedback (17.987s); cause not recorded. Keep stage constraints and known Chat Completions endpoint, restore successful v1 token ceiling and maximum feedback count/length, accept strictly a whole optional JSON fence, retain exact evidence checks and Persian text checks. Reject truncated output even when JSON parses. Allowlisted diagnostics and usage on failures; checkpoint and log only safe reason codes. Five regression tests added. CI and live manual benchmark pending; no claim that semantic quality or latency improved.
+
+## F07c recovery — prompt v2.2
+Run 49123676984: 60 CI tests and Pages passed; live 1/2, provider HTTP 200 and finish stop for both, second invalid_json. First still suggested work before learner deadline. Request explicit JSON object mode experimentally (model parameter listed, support list ambiguous); simplify structural prompt with valid example; restrict opening boundary rubric and strengthen deadline constraint. Synthetic-only raw invalid artifact via explicit CLI callback; normal user-facing path retains no raw content. Two regression tests. No additional dependencies, no automatic retry, no confirmed live improvement yet.

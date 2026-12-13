@@ -29,8 +29,10 @@ export async function runBenchmark({coach,wait=delay,clock=()=>performance.now()
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  try{
-  const coach=createCoach({accountId:process.env.CLOUDFLARE_ACCOUNT_ID,token:process.env.CLOUDFLARE_API_TOKEN,confirmFreePlan:process.env.ROOYESH_CONFIRMED_WORKERS_FREE==="yes"});
-  const result=await runBenchmark({coach,checkpoint:report=>writeFile("coach-benchmark.json",JSON.stringify(report,null,2)+"\n")});
+  // This CLI sends only the fixed fictional cases above. Raw invalid model content is kept in a separate short-lived artifact, never in user-facing logs.
+  const invalid=[];
+  const coach=createCoach({accountId:process.env.CLOUDFLARE_ACCOUNT_ID,token:process.env.CLOUDFLARE_API_TOKEN,confirmFreePlan:process.env.ROOYESH_CONFIRMED_WORKERS_FREE==="yes",onInvalidContent:content=>invalid.push(content)});
+  const result=await runBenchmark({coach,checkpoint:async report=>{await writeFile("coach-benchmark.json",JSON.stringify(report,null,2)+"\n");if(invalid.length)await writeFile("coach-benchmark-invalid.json",JSON.stringify({syntheticOnly:true,caseId:report.results.at(-1)?.id,content:invalid.at(-1)},null,2)+"\n");}});
   await writeFile("coach-benchmark.json",JSON.stringify(result,null,2)+"\n");
   console.log("Model:",result.model,"; attempted:",result.attempted,"; valid structured:",result.validStructured);
   if(result.validStructured!==result.planned){const last=result.results.at(-1);console.log("Failure:",last?.id,last?.error,last?.diagnostics?.reason??"unknown");process.exitCode=1;}

@@ -13,7 +13,9 @@ export function validateCoachInput(input){
  if(answer.length<10||answer.length>500)return null;
  const guidance=coachGuidance[sim.id];
  if(!guidance||!guidance.focus[input.turn])return null;
- return {scenario:sim,turn:input.turn,answer,labels:sim.criterionLabels??criteria,constraint:guidance.constraint,focus:guidance.focus[input.turn]};
+ const labels=sim.criterionLabels??criteria;
+ const stageLabels=sim.id==="lab-boundary-v1"&&input.turn===0?Object.fromEntries(Object.entries(labels).filter(([key])=>key==="clarity"||key==="empathy")):labels;
+ return {scenario:sim,turn:input.turn,answer,labels:stageLabels,constraint:guidance.constraint,focus:guidance.focus[input.turn]};
 }
 // Accept only a complete JSON object, optionally wrapped in one Markdown JSON fence.
 // Never extract arbitrary fragments or repair invented evidence.
@@ -45,7 +47,7 @@ export function inspectCoachOutput(raw,input){
  return {result:{model:COACH_MODEL,promptVersion:COACH_PROMPT_VERSION,feedback},reason:null};
 }
 export function validateCoachOutput(raw,input){return inspectCoachOutput(raw,input).result;}
-export function createCoach({accountId,token,confirmFreePlan=false,request=fetch,now=Date.now,maxRequests=5}={}){
+export function createCoach({accountId,token,confirmFreePlan=false,request=fetch,now=Date.now,maxRequests=5,onInvalidContent=null}={}){
  const enabled=confirmFreePlan===true&&/^[a-f0-9]{32}$/i.test(accountId??"")&&typeof token==="string"&&token.length>0;
  const limit=Math.min(5,Math.max(1,Number.isInteger(maxRequests)?maxRequests:5));
  let day="",used=0,busy=false,last=-Infinity;
@@ -60,7 +62,7 @@ export function createCoach({accountId,token,confirmFreePlan=false,request=fetch
   try{
    const response=await request("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/v1/chat/completions",{
     method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
-    body:JSON.stringify({model:COACH_MODEL,messages:[{role:"system",content:COACH_SYSTEM},{role:"user",content:JSON.stringify({context:input.scenario.context,prompt:input.scenario.turns[input.turn].prompt,rubric:input.labels,teachingConstraint:input.constraint,stageObjective:input.focus,answer:input.answer})}],max_tokens:1600,temperature:0.2,stream:false}),signal:AbortSignal.timeout(45000)});
+    body:JSON.stringify({model:COACH_MODEL,messages:[{role:"system",content:COACH_SYSTEM},{role:"user",content:JSON.stringify({context:input.scenario.context,prompt:input.scenario.turns[input.turn].prompt,rubric:input.labels,teachingConstraint:input.constraint,stageObjective:input.focus,answer:input.answer})}],max_tokens:1600,temperature:0.2,response_format:{type:"json_object"},stream:false}),signal:AbortSignal.timeout(45000)});
    if(!response.ok)return {status:response.status===429?429:502,error:"provider_unavailable",diagnostics:{providerStatus:response.status,reason:"provider_http_error"}};
    let raw;try{raw=await response.json();}catch{return {status:502,error:"provider_unavailable",diagnostics:{providerStatus:response.status,reason:"invalid_provider_json"}};}
    const choice=raw?.choices?.[0]??raw?.result?.choices?.[0];
@@ -71,6 +73,8 @@ export function createCoach({accountId,token,confirmFreePlan=false,request=fetch
    const usage=raw?.usage??raw?.result?.usage;
    const tokens={};for(const key of ["prompt_tokens","completion_tokens","total_tokens"]){if(Number.isSafeInteger(usage?.[key])&&usage[key]>=0)tokens[key]=usage[key];}
    const tokenUsage=Object.keys(tokens).length?tokens:null;
+   // Only the synthetic benchmark installs this callback. Never enable it in the local user-facing server.
+   if(!inspected.result&&typeof onInvalidContent==="function"&&typeof content==="string"){try{onInvalidContent(content.slice(0,2500));}catch{/* Diagnostic failure must not change result. */}}
    return inspected.result&&(!finishReason||finishReason==="stop")?{status:200,result:inspected.result,usage:tokenUsage,diagnostics}:{status:502,error:"invalid_feedback",usage:tokenUsage,diagnostics:{...diagnostics,reason:finishReason==="length"?"output_truncated":finishReason&&finishReason!=="stop"?"unexpected_finish_reason":inspected.reason}};
   }catch(e){return {status:502,error:"provider_unavailable",diagnostics:{reason:e?.name==="TimeoutError"?"timeout":"network_or_provider_error"}};}finally{busy=false;}
  }
