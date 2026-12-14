@@ -35,3 +35,10 @@
 .ry-hero-secondary{color:#e3efd9;background:transparent;border:0;text-decoration:underline;text-underline-offset:4px;padding:4px 0;font-size:13px;min-height:44px;text-align:start}
 .ry-hero-secondary:focus-visible{outline:2px solid #dff0b2;outline-offset:3px}
 @media(max-width:600px){.ry-lab-categories{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.ry-lab-categories button{padding:9px 5px;text-align:center;align-content:center;min-height:58px;gap:3px;overflow-wrap:anywhere}.ry-lab-categories button span{display:none}.ry-lab-categories button strong{font-size:11px;line-height:1.55}.ry-lab-categories button small{font-size:10px;line-height:1.55}.ry-hero-copy{gap:9px}.ry-hero-secondary{min-height:36px}}
+
+/* UX-02: practice before recognition, focused reading and conversation. */
+.ry-lab-intro{display:flex;align-items:center;gap:10px;color:var(--ry-muted);font-size:13px;padding:4px 2px}.ry-lab-intro svg{flex-shrink:0;color:var(--ry-green)}
+.ry-conversation-title{display:flex;justify-content:space-between;align-items:center;gap:12px}.ry-conversation-title small{color:var(--ry-muted);font-size:11px}.ry-role-avatar{display:grid;place-items:center;background:#e8f0df;color:#245b46;border-radius:16px;width:48px;height:48px;flex-shrink:0}
+.ry-reveal{display:grid;gap:12px;justify-items:start;background:#f4f7ef;border:1px solid #dfe8d8;padding:15px;border-radius:14px}.ry-reveal p{color:var(--ry-muted);font-size:13px}.ry-reveal .ry-rehearsal{width:100%;margin:0}.ry-transfer{background:#e8f0df;border-radius:12px;padding:14px;margin:12px 0;color:#245b46}.ry-transfer strong{display:block;margin-bottom:5px}
+.ry-reading-stage{display:flex;align-items:center;gap:9px;color:#245b46;font-size:13px;margin-top:8px}.ry-reading-stage span{display:grid;place-items:center;background:#e8f0df;border-radius:9px;width:34px;height:34px;font-weight:700}.ry-quiz-question{border-inline-start:3px solid #6e9978;background:#f4f7ef;padding:12px 14px;border-radius:8px;margin:10px 0;line-height:1.9}
+@media(max-width:600px){.ry-reveal .ry-primary{width:100%}.ry-lab-intro{font-size:12px}.ry-conversation-title h2{font-size:19px}}
