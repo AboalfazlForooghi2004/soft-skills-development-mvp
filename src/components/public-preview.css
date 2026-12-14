@@ -30,3 +30,8 @@
 .ry-lesson-detail p,.ry-lesson-detail li,.ry-scenario p,.ry-dialogue p{line-height:1.95}
 .ry-card h3{font-weight:700}
 .ry-nav button{font-weight:500}.ry-nav button.active{font-weight:700}
+
+/* UX-01: clearer first action and compact mobile practice categories. */
+.ry-hero-secondary{color:#e3efd9;background:transparent;border:0;text-decoration:underline;text-underline-offset:4px;padding:4px 0;font-size:13px;min-height:44px;text-align:start}
+.ry-hero-secondary:focus-visible{outline:2px solid #dff0b2;outline-offset:3px}
+@media(max-width:600px){.ry-lab-categories{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.ry-lab-categories button{padding:9px 5px;text-align:center;align-content:center;min-height:58px;gap:3px;overflow-wrap:anywhere}.ry-lab-categories button span{display:none}.ry-lab-categories button strong{font-size:11px;line-height:1.55}.ry-lab-categories button small{font-size:10px;line-height:1.55}.ry-hero-copy{gap:9px}.ry-hero-secondary{min-height:36px}}

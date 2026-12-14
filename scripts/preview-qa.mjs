@@ -61,6 +61,9 @@ async function assess(p,index){
 try{
  await run("desktop-journey",1280,async(p)=>{
   assert.equal(await saved(p),null,"Guest data stored without opt-in");
+  await button(p,"شروع اولین تمرین").click();
+  await p.getByRole("heading",{name:"مرزبندی زیر فشار",exact:true}).waitFor();
+  await nav(p,"داشبورد").click();
   await nav(p,"مهارت‌های من").click();
   await button(p,"شروع خودارزیابی").click();await assess(p,2);
   await nav(p,"آکادمی").click();
