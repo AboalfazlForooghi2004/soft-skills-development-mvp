@@ -84,3 +84,13 @@ export function journalPracticeId(track:string):string|null {
   default:return null;
  }
 }
+
+export function nextJournalAction(week:JournalWeek):JournalTask|"review"|"finished"{
+ const pending=journalTasks.find(t=>!week.done.includes(t)&&!(t==="apply"&&week.outcome==="no-opportunity"));
+ return pending??(week.outcome&&week.next?"finished":"review");
+}
+// Previous recorded decision for the same track; never use future weeks.
+export function previousJournalDecision(weeks:readonly JournalWeek[],current:string,track:string):JournalWeek|null{
+ if(!validWeekKey(current))return null;
+ return weeks.filter(w=>validWeekKey(w.week)&&w.week<current&&w.track===track&&w.outcome&&w.next).sort((a,b)=>b.week.localeCompare(a.week))[0]??null;
+}
