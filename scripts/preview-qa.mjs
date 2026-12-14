@@ -97,6 +97,10 @@ try{
   assert.equal(await p.locator(".ry-journal-task").nth(2).getByRole("checkbox").isDisabled(),true);
   await p.locator(".ry-journal-review textarea").fill("SYNTHETIC-NOTE-PRIVATE");
   assert.equal(await saved(p),null,"Storage should still be opt-in");
+  await button(p,"حریم خصوصی و داده‌های من").click();
+  assert.equal(await p.locator("#storage-details").isVisible(),true);
+  await button(p,"بستن جزئیات").click();
+  assert.equal(await p.locator("#storage-details").isVisible(),false);
   await button(p,"ذخیره در این مرورگر").click();
   const state=await saved(p);
   assert.ok(state.completed.includes("communication:1"));
@@ -111,6 +115,7 @@ try{
   const raw=await readFile(await file.path(),"utf8");
   assert.equal(JSON.parse(raw).kind,"rooyesh-growth-journal");assert.ok(!raw.includes("SYNTHETIC-NOTE-PRIVATE"));
   await button(p,"تحلیل رشد").click();
+  await p.getByText("مقایسه اختیاری خودارزیابی Skill DNA",{exact:true}).click();
   await button(p,"ثبت خط پایه این نشست").click();
   await button(p,"رفتن به ارزیابی دوباره").click();await button(p,"ارزیابی دوباره").click();await assess(p,1);
   await nav(p,"مسیر رشد من").click();
@@ -120,7 +125,7 @@ try{
   await nav(p,"مسیر رشد من").click();
   await p.locator(".ry-journal-task").first().waitFor();
   assert.equal(await p.locator(".ry-journal-review textarea").inputValue(),"");
-  await button(p,"تحلیل رشد").click();assert.equal(await button(p,"ثبت خط پایه این نشست").isDisabled(),true);
+  await button(p,"تحلیل رشد").click();await p.getByText("مقایسه اختیاری خودارزیابی Skill DNA",{exact:true}).click();assert.equal(await button(p,"ثبت خط پایه این نشست").isDisabled(),true);
   await button(p,"پاک کردن پیشرفت").click();await button(p,"بله، پاک شود").click();assert.equal(await saved(p),null);
   await p.reload({waitUntil:"networkidle"});await nav(p,"مسیر رشد من").click();await button(p,"شروع برنامه این هفته").waitFor();
  });
