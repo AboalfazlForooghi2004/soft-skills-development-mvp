@@ -40,7 +40,7 @@ export async function createTestServer({directory,code=randomBytes(18).toString(
      if(!adapter)return json(503,{error:"disabled"});
      if(!/^application\/json(?:;|$)/i.test(req.headers["content-type"]??""))return json(415,{error:"invalid_input"});
      let body="",length=0;
-     for await(const chunk of req){length+=chunk.length;if(length>4096)return json(413,{error:"invalid_input"});body+=chunk.toString();}
+     for await(const chunk of req){length+=chunk.length;if(length>(url.pathname==="/_test/roleplay"?16384:4096))return json(413,{error:"invalid_input"});body+=chunk.toString();}
      let parsed;try{parsed=JSON.parse(body);}catch{return json(400,{error:"invalid_input"});}
      const outcome=await adapter.evaluate(parsed);
      return json(outcome.status,outcome.result??{error:outcome.error});
