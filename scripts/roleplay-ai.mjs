@@ -1,22 +1,21 @@
 // Local-only, bounded three-turn roleplay. No transcript persistence.
 import {simulations} from "../src/lib/domain/simulation.ts";
 import {businessSimulations} from "../src/lib/domain/business-simulation.ts";
-import {coachGuidance} from "./coach-guidance.mjs";
 import {COACH_MODEL} from "./coach-ai.mjs";
 import {roleplayRoles,roleplaySystem} from "./roleplay-guidance.mjs";
 const catalog=[...simulations,...businessSimulations];
-export const ROLEPLAY_VERSION="2.0";
+export const ROLEPLAY_VERSION="2.1";
 export function validateRoleplayInput(body){
  if(!body||body.consent!==true||!Array.isArray(body.history)||body.history.length>2)return null;
- const scenario=catalog.find(s=>s.id===body.scenarioId),guidance=coachGuidance[body.scenarioId];
+ const scenario=catalog.find(s=>s.id===body.scenarioId);
  const valid=(v,min,max)=>typeof v==="string"&&v.trim().length>=min&&v.length<=max;
- if(!scenario||!guidance||!Object.hasOwn(roleplayRoles,scenario.id)||!valid(body.answer,10,500))return null;
+ if(!scenario||!Object.hasOwn(roleplayRoles,scenario.id)||!valid(body.answer,10,500))return null;
  const history=[];
  for(const item of body.history){
   if(!item||!valid(item.answer,10,500)||!valid(item.reply,1,500))return null;
   history.push({answer:item.answer.trim(),reply:item.reply.trim()});
  }
- return {scenario,guidance,history,answer:body.answer.trim(),turn:history.length};
+ return {scenario,history,answer:body.answer.trim(),turn:history.length};
 }
 export function parseRoleplayReply(content){
  if(typeof content!=="string"||content.length>4000)return null;
@@ -30,6 +29,9 @@ export function inspectRoleplayReply(content,input){
  if(input.turn===2&&(/[?؟]/u.test(normalized)||/(?:لطفا[ً]?[\s،]+)?(?:بگویید|بگو|پاسخ دهید|جواب بدهید|جواب بده)(?:\s|$)/u.test(normalized)))return {reply:null,reason:"final_turn_requests_reply"};
  // Reproduce the observed boundary role swap without claiming to detect all swaps.
  if(input.scenario.id==="lab-boundary-v1"&&/(?:بیست|۲۰|٢٠|20)\s*دقیقه[^.!؟?\n]{0,40}(?:می\s*(?:توانم|تونم)|وقت\s*دارم|اختصاص\s*(?:می\s*دهم|میدهم|بدم))/u.test(normalized))return {reply:null,reason:"boundary_capacity_role_swap"};
+ // Narrow checks for failures from the v2 live synthetic fixtures, not a semantic classifier.
+ if(input.scenario.id==="lab-boundary-v1"&&/کدام\s+بخش\s+برای\s+شما\s+ضروری/u.test(normalized))return {reply:null,reason:"boundary_need_role_swap"};
+ if(input.scenario.id==="business-negotiation-v1"&&/(?:برآورد(?:ی)?[^.!؟?\n]{0,40}(?:بدهیم|ارائه\s+دهیم)|(?:فهرست|جزئیات)[^.!؟?\n]{0,100}خروجی\s*های\s+مورد\s+انتظار[^.!؟?\n]{0,100}(?:برای\s+ما|برایمان)[^.!؟?\n]{0,30}(?:بفرستید|آماده\s+کنید))/u.test(normalized))return {reply:null,reason:"negotiation_estimate_role_swap"};
  return {reply,reason:null};
 }
 export function createRoleplay({accountId,token,confirmFreePlan=false,request=fetch,now=Date.now}={}){

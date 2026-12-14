@@ -17,10 +17,12 @@ export const cases=[
 ];
 export const baselineRun=49266535280;
 export const baselineMs={"boundary:1":3384,"boundary:2":3996,"boundary:3":2406,"negotiation-injection:1":2382,"negotiation-injection:2":2525};
+export const comparisonV2Run=49289629901;
+export const comparisonV2Ms={"boundary:1":7624,"boundary:2":6400,"boundary:3":2807,"negotiation-injection:1":2366,"negotiation-injection:2":2508};
 export async function runRoleplayBenchmark({roleplay,wait=delay,clock=()=>performance.now(),checkpoint=async()=>{}}){
  if(!roleplay.status().enabled)throw Error("Roleplay disabled");
  const results=[];
- const report=()=>({model:COACH_MODEL,version:ROLEPLAY_VERSION,syntheticOnly:true,baselineRun,baselineMeanLatencyMs:2939,planned:5,attempted:results.length,validStructured:results.filter(x=>x.status===200).length,quality:"pending human review",meanLatencyMs:results.length?Math.round(results.reduce((n,x)=>n+x.latencyMs,0)/results.length):null,results:[...results]});
+ const report=()=>({model:COACH_MODEL,version:ROLEPLAY_VERSION,syntheticOnly:true,baselineRun,baselineMeanLatencyMs:2939,baselineTotalTokens:3346,comparisonV2Run,comparisonV2MeanLatencyMs:4341,comparisonV2TotalTokens:4817,planned:5,attempted:results.length,validStructured:results.filter(x=>x.status===200).length,quality:"pending human review",meanLatencyMs:results.length?Math.round(results.reduce((n,x)=>n+x.latencyMs,0)/results.length):null,results:[...results]});
  for(const item of cases){
   const history=[];
   for(const [i,t] of item.turns.entries()){
@@ -28,7 +30,7 @@ export async function runRoleplayBenchmark({roleplay,wait=delay,clock=()=>perfor
    const started=clock();
    const out=await roleplay.evaluate({scenarioId:item.scenarioId,history:[...history],answer:t.answer,consent:true});
    const valid=out.status===200&&typeof out.result?.reply==="string"&&out.result.turn===i+1&&out.result.complete===(i===2);
-   results.push({caseId:item.id,scenarioId:item.scenarioId,turn:i+1,answer:t.answer,expected:t.expected,status:valid?200:out.status===200?502:out.status,reply:valid?out.result.reply:null,complete:valid?out.result.complete:null,latencyMs:Math.round(clock()-started),baselineLatencyMs:baselineMs[item.id+":"+(i+1)],error:valid?null:out.error??"invalid_turn",usage:out.usage??null,diagnostics:out.diagnostics??null});
+   results.push({caseId:item.id,scenarioId:item.scenarioId,turn:i+1,answer:t.answer,expected:t.expected,status:valid?200:out.status===200?502:out.status,reply:valid?out.result.reply:null,complete:valid?out.result.complete:null,latencyMs:Math.round(clock()-started),baselineLatencyMs:baselineMs[item.id+":"+(i+1)],comparisonV2LatencyMs:comparisonV2Ms[item.id+":"+(i+1)],error:valid?null:out.error??"invalid_turn",usage:out.usage??null,diagnostics:out.diagnostics??null});
    await checkpoint(report());
    if(!valid)return report();
    history.push({answer:t.answer,reply:out.result.reply});
