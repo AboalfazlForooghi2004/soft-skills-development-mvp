@@ -33,16 +33,17 @@ export async function createTestServer({directory,code=randomBytes(18).toString(
    const authorized=!!(session&&session.expires>now()&&cookie&&timingSafeEqual(hash(cookie),session.digest));
    if(req.method==="POST"){
     if(req.headers.origin!=="http://"+expected)return send(403,"Invalid origin");
-    if(url.pathname==="/_test/coach"||url.pathname==="/_test/roleplay"){
+    if(url.pathname==="/_test/coach"||url.pathname==="/_test/roleplay"||url.pathname==="/_test/roleplay-review"){
      const adapter=url.pathname==="/_test/coach"?coach:roleplay;
      if(!authorized)return send(401,"Not authorized");
      const json=(status,data)=>send(status,JSON.stringify(data),"application/json");
-     if(!adapter)return json(503,{error:"disabled"});
+     const method=url.pathname==="/_test/roleplay-review"?"review":"evaluate";
+     if(!adapter||typeof adapter[method]!=="function")return json(503,{error:"disabled"});
      if(!/^application\/json(?:;|$)/i.test(req.headers["content-type"]??""))return json(415,{error:"invalid_input"});
-     let body="",length=0;
-     for await(const chunk of req){length+=chunk.length;if(length>(url.pathname==="/_test/roleplay"?16384:4096))return json(413,{error:"invalid_input"});body+=chunk.toString();}
-     let parsed;try{parsed=JSON.parse(body);}catch{return json(400,{error:"invalid_input"});}
-     const outcome=await adapter.evaluate(parsed);
+     const chunks=[];let length=0;
+     for await(const chunk of req){length+=chunk.length;if(length>(url.pathname==="/_test/coach"?4096:url.pathname==="/_test/roleplay"?16384:32768))return json(413,{error:"invalid_input"});chunks.push(chunk);}
+     let parsed;try{parsed=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return json(400,{error:"invalid_input"});}
+     const outcome=await adapter[method](parsed);
      return json(outcome.status,outcome.result??{error:outcome.error});
     }
     if(url.pathname==="/_test/logout"){
