@@ -5,8 +5,8 @@ import {replaySimulation,criteria,type Decision,type Simulation} from "@/lib/dom
 import {CoachPanel} from "@/components/CoachPanel";
 import {toPersianDigits as fa} from "@/lib/rooyesh-data";
 
-export function SimulationLab({ready,completed,onComplete,catalog}:{ready:boolean;completed:string[];onComplete:(id:string)=>void;catalog:Simulation[]}){
- const [id,setId]=useState(catalog[0].id);
+export function SimulationLab({ready,completed,onComplete,catalog,initialScenarioId}:{ready:boolean;completed:string[];onComplete:(id:string)=>void;catalog:Simulation[];initialScenarioId?:string}){
+ const [id,setId]=useState(catalog.find(s=>s.id===initialScenarioId)?.id??catalog[0].id);
  const [decisions,setDecisions]=useState<Decision[]>([]);
  const [choice,setChoice]=useState("");
  const [rehearsal,setRehearsal]=useState("");

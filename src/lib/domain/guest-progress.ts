@@ -74,3 +74,13 @@ export function clearGuestStorage(storage:Pick<Storage,"removeItem">):{state:Gue
  try{storage.removeItem(GUEST_PROGRESS_KEY);removed=true;}catch{/* The caller must explain the failure. */}
  return {state:emptyGuestProgress(),remember:false,removed};
 }
+
+// Fixed, authored recommendations: not a prediction of competence.
+export function journalPracticeId(track:string):string|null {
+ switch(track){
+  case "communication":return "lab-boundary-v1";
+  case "time-focus":return "lab-priority-v1";
+  case "emotional-intelligence":return "lab-feedback-v1";
+  default:return null;
+ }
+}
