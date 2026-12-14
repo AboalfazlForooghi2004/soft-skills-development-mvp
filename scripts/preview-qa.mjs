@@ -36,6 +36,8 @@ async function run(name,width,fn){
     return { loaded:faces.some(f=>f.status==="loaded"&&normalize(f.family)===normalize(family)), family, applied:normalize(app)===normalize(family)&&normalize(btn)===normalize(family) };
   });
   assert.ok(font.loaded && font.applied, "Self-hosted Persian font missing or not applied: "+JSON.stringify(font));
+  assert.equal(await page.locator(".ry-app").getAttribute("data-design"),"2");
+  await page.screenshot({path:resolve(output,name+"-home-v2.png"),fullPage:true});
   await fn(page,context);
   assert.deepEqual(external,[],"Unexpected external requests");
   assert.deepEqual(errors,[],"Browser JavaScript errors");
@@ -63,6 +65,7 @@ try{
   assert.equal(await saved(p),null,"Guest data stored without opt-in");
   await button(p,"شروع اولین تمرین").click();
   await p.getByRole("heading",{name:"مرزبندی زیر فشار",exact:true}).waitFor();
+  await p.screenshot({path:resolve(output,"v2-practice.png"),fullPage:true});
   await nav(p,"داشبورد").click();
   await nav(p,"مهارت‌های من").click();
   await button(p,"شروع خودارزیابی").click();await assess(p,2);
@@ -74,6 +77,7 @@ try{
   await p.locator(".ry-library-problems button").first().click();
   await p.getByRole("heading",{name:"مرزبندی زیر فشار",exact:true}).waitFor();
   await nav(p,"آکادمی").click();
+  await p.screenshot({path:resolve(output,"v2-academy.png"),fullPage:true});
   const quiz=p.locator(".ry-lesson-detail .ry-academy-check");
   assert.equal(await quiz.getByRole("radio").count(),0);
   await button(p,"نمایش گزینه‌ها").click();
