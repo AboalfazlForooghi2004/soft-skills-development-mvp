@@ -106,6 +106,7 @@ export function PublicPreview(){
    return <article className="ry-course"><div className={"ry-course-cover "+meta.tone}><span className="ry-course-number" aria-hidden="true">{meta.number}</span><div className="ry-cover-orbit"/><span className="ry-course-icon"><Icon size={34} strokeWidth={1.6}/></span><span className="ry-course-tag">{meta.tag}</span></div><div className="ry-course-body"><h3>{skill.title}</h3><p>{skill.subtitle}</p><div className="ry-course-meta"><span><BookOpen size={15}/> {fa(items.length)} درس</span><span><Clock size={15}/> {fa(items.reduce((sum,l)=>sum+l.durationMinutes,0))} دقیقه</span></div><progress className="ry-progress" value={count} max={items.length} aria-label={"پیشرفت "+skill.title}/><div className="ry-course-bottom"><small>{fa(count)} از {fa(items.length)} درس</small><button className="ry-text-button" onClick={()=>open(skill.slug)}>مشاهده مسیر <ArrowLeft size={17}/></button></div></div></article>
  }
  return <div className="ry-app" dir="rtl">
+  <a className="ry-skip-link" href="#main-content">رفتن به محتوای اصلی</a>
   <aside className="ry-sidebar">
     <button className="ry-brand-button" onClick={()=>navigate("home")} aria-label="رویش، داشبورد"><Brand/></button>
     <div className="ry-sidebar-label">فضای یادگیری</div>
@@ -114,7 +115,7 @@ export function PublicPreview(){
   </aside>
   <div className="ry-shell">
     <header className="ry-topbar"><div className="ry-mobile-brand"><Brand/></div><div className="ry-breadcrumb"><span>فضای یادگیری</span><span>/</span><strong>{tabs.find(t=>t.id===tab)?.label}</strong></div><div className="ry-top-actions"><button className="ry-search-shortcut" onClick={()=>{setQuery("");navigate("library")}} aria-label="جستجوی مهارت"><Search size={18}/><span>جستجوی مهارت‌ها</span></button><span className="ry-preview-badge"><span/> پیش‌نمایش</span></div></header>
-    <main className="ry-main" id="main-content">
+    <main className="ry-main" id="main-content" tabIndex={-1}>
       {tab==="home"&&<>
         <div className="ry-page-heading"><div><p className="ry-eyebrow">به رویش خوش اومدی</p><h1>امروز، برای خودت وقت بذار.</h1><p>یادگیری مهارت‌هایی که در زندگی و کار واقعاً به دردت می‌خورند.</p></div><span className="ry-heading-icon"><Sparkles size={25} strokeWidth={1.6}/></span></div>
         <section className="ry-hero"><div className="ry-hero-copy"><span className="ry-hero-label"><span/> مسیر یادگیری تو</span><h2>رشد از یک قدم<br/>کوچک شروع می‌شود.</h2><p>{next?"درس کوتاه پیشنهادی: "+next.title:"تمام درس‌های فعلی را تکمیل کردی؛ حالا مهارت‌هایت را تمرین کن."}</p><button className="ry-hero-button" onClick={()=>next?open(next.skillSlug,next.id):navigate("practice")}>{next?"شروع یادگیری":"رفتن به تمرینگاه"} <ArrowDownLeft size={20}/></button></div><Illustration/></section>
