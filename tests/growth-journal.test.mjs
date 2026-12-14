@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {localWeekKey,validWeekKey,startJournalWeek,updateJournalWeek,validateJournal,decodeGuestProgress,emptyGuestProgress,JOURNAL_LIMIT,journalPracticeId} from "../src/lib/domain/guest-progress.ts";
+import {localWeekKey,validWeekKey,startJournalWeek,updateJournalWeek,validateJournal,decodeGuestProgress,emptyGuestProgress,JOURNAL_LIMIT,journalPracticeId,nextJournalAction,previousJournalDecision} from "../src/lib/domain/guest-progress.ts";
 const goals=["balanced","focus"],catalog={lessons:[],scenarios:[],goals};
 const week="2026-12-07";
 const start=()=>startJournalWeek([],week,"focus","time-focus",goals);
@@ -16,3 +16,7 @@ test("application can be recorded again after correcting the no-opportunity refl
 
 import {simulations} from "../src/lib/domain/simulation.ts";
 test("each current journal track opens an existing relevant authored simulation",()=>{const expected={"communication":"lab-boundary-v1","time-focus":"lab-priority-v1","emotional-intelligence":"lab-feedback-v1"};for(const [track,id] of Object.entries(expected)){assert.equal(journalPracticeId(track),id);assert.ok(simulations.some(s=>s.id===id));}assert.equal(journalPracticeId("unknown"),null);});
+
+test("weekly next action follows incomplete tasks without counting no opportunity as application",()=>{const w=start()[0];assert.equal(nextJournalAction(w),"learn");assert.equal(nextJournalAction({...w,done:["learn"]}),"practice");assert.equal(nextJournalAction({...w,done:["learn","practice"],outcome:"no-opportunity"}),"review");assert.equal(nextJournalAction({...w,done:["learn","practice"],outcome:"no-opportunity",next:"simplify"}),"finished");});
+test("weekly review still needed after all activities unless reflection and next decision recorded",()=>{const w={...start()[0],done:["learn","practice","apply"]};assert.equal(nextJournalAction(w),"review");assert.equal(nextJournalAction({...w,outcome:"helpful",next:"repeat"}),"finished");});
+test("previous decision selects newest earlier same-track reviewed record, excluding future or incomplete",()=>{const old={...start()[0],week:"2026-11-30",outcome:"helpful",next:"repeat"};const latest={...old,week:"2026-12-07",next:"simplify"};const other={...old,week:"2026-12-07",track:"communication"};const future={...old,week:"2026-12-21"};assert.deepEqual(previousJournalDecision([old,other,future,latest],"2026-12-14","time-focus"),latest);assert.equal(previousJournalDecision([future,other],"2026-12-14","time-focus"),null);assert.equal(previousJournalDecision([{...latest,next:null}],"2026-12-14","time-focus"),null);});

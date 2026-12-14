@@ -83,6 +83,9 @@ try{
   await nav(p,"مسیر رشد من").click();
   await p.locator(".ry-goal select").selectOption("focus");
   await button(p,"شروع برنامه این هفته").click();
+  await p.locator(".ry-week-next").getByRole("heading",{name:"یادگیری یا مرور"}).waitFor();
+  await p.locator(".ry-journal-task").nth(0).getByRole("checkbox").check();
+  await p.locator(".ry-week-next").getByRole("heading",{name:"تمرین شبیه‌سازی‌شده"}).waitFor();
   await p.locator(".ry-journal-task").nth(1).getByRole("button",{name:"رفتن به فعالیت"}).click();
   await p.getByRole("heading",{name:"مذاکره بر سر اولویت‌ها",exact:true}).waitFor();
   for(let i=0;i<3;i++){assert.equal(await p.locator(".ry-scenario fieldset input[type=radio]").count(),0);await button(p,"مشاهده پاسخ‌های پیشنهادی").click();await p.locator(".ry-scenario fieldset").getByRole("radio").first().check();await button(p,"ادامه مکالمه").click();}
