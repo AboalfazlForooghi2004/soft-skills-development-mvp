@@ -33,11 +33,15 @@ export function createRoleplay({accountId,token,confirmFreePlan=false,request=fe
   used++;busy=true;last=now();
   try{
    const response=await request("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({model:COACH_MODEL,messages:[{role:"system",content:SYSTEM},{role:"user",content:JSON.stringify({role:input.scenario.role,context:input.scenario.context,opening:input.scenario.turns[0].prompt,constraint:input.guidance.constraint,turn:input.turn+1,history:input.history,answer:input.answer})}],max_tokens:1000,temperature:0.3,response_format:{type:"json_object"},stream:false}),signal:AbortSignal.timeout(45000)});
-   if(!response.ok)return {status:response.status===429?429:502,error:"provider_unavailable"};
-   const raw=await response.json(),choice=raw?.choices?.[0]??raw?.result?.choices?.[0],reply=parseRoleplayReply(choice?.message?.content);
-   if(!reply||(choice?.finish_reason&&choice.finish_reason!=="stop"))return {status:502,error:"invalid_reply"};
-   return {status:200,result:{reply,turn:input.turn+1,complete:input.turn===2,model:COACH_MODEL}};
-  }catch{return {status:502,error:"provider_unavailable"};}finally{busy=false;}
+   if(!response.ok)return {status:response.status===429?429:502,error:"provider_unavailable",diagnostics:{providerStatus:response.status,reason:"provider_http_error"}};
+   let raw;try{raw=await response.json();}catch{return {status:502,error:"provider_unavailable",diagnostics:{providerStatus:response.status,reason:"invalid_provider_json"}};}
+   const choice=raw?.choices?.[0]??raw?.result?.choices?.[0],reply=parseRoleplayReply(choice?.message?.content);
+   const finishReason=["stop","length","content_filter","tool_calls","function_call"].includes(choice?.finish_reason)?choice.finish_reason:null;
+   const usageRaw=raw?.usage??raw?.result?.usage,tokens={};for(const key of ["prompt_tokens","completion_tokens","total_tokens"]){if(Number.isSafeInteger(usageRaw?.[key])&&usageRaw[key]>=0)tokens[key]=usageRaw[key];}
+   const usage=Object.keys(tokens).length?tokens:null,diagnostics={providerStatus:response.status,finishReason,contentLength:typeof choice?.message?.content==="string"?choice.message.content.length:null,reason:finishReason==="length"?"output_truncated":finishReason&&finishReason!=="stop"?"unexpected_finish_reason":!reply?"invalid_reply":null};
+   if(!reply||(finishReason&&finishReason!=="stop"))return {status:502,error:"invalid_reply",usage,diagnostics};
+   return {status:200,result:{reply,turn:input.turn+1,complete:input.turn===2,model:COACH_MODEL},usage,diagnostics};
+  }catch(e){return {status:502,error:"provider_unavailable",diagnostics:{reason:e?.name==="TimeoutError"?"timeout":"network_or_provider_error"}};}finally{busy=false;}
  }
  return {status,evaluate};
 }
