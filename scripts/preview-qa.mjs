@@ -66,6 +66,9 @@ try{
   await button(p,"شروع اولین تمرین").click();
   await p.getByRole("heading",{name:"مرزبندی زیر فشار",exact:true}).waitFor();
   await p.screenshot({path:resolve(output,"v2-practice.png"),fullPage:true});
+  for(let i=0;i<3;i++){const free=p.locator(".ry-free-rehearsal");assert.equal(await free.getByRole("radio").count(),0);await free.locator("textarea").first().fill("پاسخ فرضی برای تمرین خصوصی شماره "+i);await button(p,"مرور پاسخ من").click();await free.getByText("دیدن یک نمونه پاسخ و دلیل آن",{exact:true}).click();await free.locator("textarea").fill("پاسخ اصلاح شده فرضی برای تمرین "+i);await button(p,i===2?"پایان تمرین آزاد":"تمرین بعدی").click();}
+  await p.getByRole("heading",{name:"تمرین پاسخ آزاد کامل شد"}).waitFor();
+  assert.equal(await saved(p),null);
   await nav(p,"داشبورد").click();
   await nav(p,"مهارت‌های من").click();
   await button(p,"شروع خودارزیابی").click();await assess(p,2);
@@ -92,6 +95,7 @@ try{
   await p.locator(".ry-week-next").getByRole("heading",{name:"تمرین شبیه‌سازی‌شده"}).waitFor();
   await p.locator(".ry-journal-task").nth(1).getByRole("button",{name:"رفتن به فعالیت"}).click();
   await p.getByRole("heading",{name:"مذاکره بر سر اولویت‌ها",exact:true}).waitFor();
+  await p.getByRole("button",{name:/^تمرین هدایت‌شده/}).click();
   for(let i=0;i<3;i++){assert.equal(await p.locator(".ry-scenario fieldset input[type=radio]").count(),0);await button(p,"مشاهده پاسخ‌های پیشنهادی").click();await p.locator(".ry-scenario fieldset").getByRole("radio").first().check();await button(p,"ادامه مکالمه").click();}
   await p.getByRole("heading",{name:"مکالمه کامل شد"}).waitFor();
   await nav(p,"مسیر رشد من").click();
@@ -109,6 +113,8 @@ try{
   const state=await saved(p);
   assert.ok(state.completed.includes("communication:1"));
   assert.ok(state.practiced.includes("lab-priority-v1"));
+  assert.ok(state.practiced.includes("lab-boundary-v1"));
+  assert.ok(!JSON.stringify(state).includes("پاسخ فرضی")&&!JSON.stringify(state).includes("پاسخ اصلاح شده"));
   assert.equal(state.goal,"focus");
   assert.equal(state.journal[0].outcome,"no-opportunity");
   assert.ok(!JSON.stringify(state).includes("SYNTHETIC-NOTE-PRIVATE"));
