@@ -66,6 +66,9 @@ try{
   await button(p,"شروع اولین تمرین").click();
   await p.getByRole("heading",{name:"مرزبندی زیر فشار",exact:true}).waitFor();
   await p.screenshot({path:resolve(output,"v2-practice.png"),fullPage:true});
+  await p.getByRole("button",{name:/^نقش‌آفرینی AI/}).click();
+  await p.getByText(/مکالمه زنده فقط در محیط تست محلی/).waitFor();
+  await p.getByRole("button",{name:/^پاسخ آزاد/}).click();
   for(let i=0;i<3;i++){const free=p.locator(".ry-free-rehearsal");assert.equal(await free.getByRole("radio").count(),0);await free.locator("textarea").first().fill("پاسخ فرضی برای تمرین خصوصی شماره "+i);await button(p,"مرور پاسخ من").click();await free.getByText("دیدن یک نمونه پاسخ و دلیل آن",{exact:true}).click();await free.locator("textarea").fill("پاسخ اصلاح شده فرضی برای تمرین "+i);await button(p,i===2?"پایان تمرین آزاد":"تمرین بعدی").click();}
   await p.getByRole("heading",{name:"تمرین پاسخ آزاد کامل شد"}).waitFor();
   assert.equal(await saved(p),null);

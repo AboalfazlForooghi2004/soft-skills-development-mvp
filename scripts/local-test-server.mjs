@@ -11,7 +11,7 @@ const hash=value=>createHash("sha256").update(value).digest();
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json",".txt":"text/plain; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".ico":"image/x-icon",".woff2":"font/woff2",".woff":"font/woff"};
 const loginPage='<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود آزمایشی رویش</title><body><main><h1>محیط تست رویش</h1><p>فقط روی همین دستگاه، با کد تصادفی ترمینال وارد شوید. این حساب کاربری واقعی نیست.</p><form method="post" action="/_test/login"><label>کد ورود <input type="password" name="code" required autocomplete="off"></label> <button>ورود</button></form></main></body></html>';
 
-export async function createTestServer({directory,code=randomBytes(18).toString("base64url"),now=Date.now,coach=null}={}){
+export async function createTestServer({directory,code=randomBytes(18).toString("base64url"),now=Date.now,coach=null,roleplay=null}={}){
  if(typeof code!=="string"||code.length<24)throw new Error("Use a random code of at least 24 characters");
  const root=await realpath(directory);
  if(!(await stat(resolve(root,"index.html"))).isFile())throw new Error("Expected a built preview directory");
@@ -33,15 +33,16 @@ export async function createTestServer({directory,code=randomBytes(18).toString(
    const authorized=!!(session&&session.expires>now()&&cookie&&timingSafeEqual(hash(cookie),session.digest));
    if(req.method==="POST"){
     if(req.headers.origin!=="http://"+expected)return send(403,"Invalid origin");
-    if(url.pathname==="/_test/coach"){
+    if(url.pathname==="/_test/coach"||url.pathname==="/_test/roleplay"){
+     const adapter=url.pathname==="/_test/coach"?coach:roleplay;
      if(!authorized)return send(401,"Not authorized");
      const json=(status,data)=>send(status,JSON.stringify(data),"application/json");
-     if(!coach)return json(503,{error:"disabled"});
+     if(!adapter)return json(503,{error:"disabled"});
      if(!/^application\/json(?:;|$)/i.test(req.headers["content-type"]??""))return json(415,{error:"invalid_input"});
      let body="",length=0;
      for await(const chunk of req){length+=chunk.length;if(length>4096)return json(413,{error:"invalid_input"});body+=chunk.toString();}
      let parsed;try{parsed=JSON.parse(body);}catch{return json(400,{error:"invalid_input"});}
-     const outcome=await coach.evaluate(parsed);
+     const outcome=await adapter.evaluate(parsed);
      return json(outcome.status,outcome.result??{error:outcome.error});
     }
     if(url.pathname==="/_test/logout"){
@@ -66,6 +67,7 @@ export async function createTestServer({directory,code=randomBytes(18).toString(
    if(!authorized)return redirect("/_test/login");
    if(url.pathname==="/"||url.pathname===PREFIX)return redirect(PREFIX+"/");
    if(url.pathname==="/_test/coach"&&req.method==="GET")return send(200,JSON.stringify(coach?.status()??{enabled:false,remaining:0}),"application/json");
+   if(url.pathname==="/_test/roleplay"&&req.method==="GET")return send(200,JSON.stringify(roleplay?.status()??{enabled:false,remaining:0}),"application/json");
    if(url.pathname==="/_test/session")return send(200,JSON.stringify({authenticated:true,mode:"local-test"}),"application/json");
    if(!url.pathname.startsWith(PREFIX+"/"))return send(404,"Not found");
    const rel=decodeURIComponent(url.pathname.slice(PREFIX.length+1));
@@ -90,7 +92,14 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
   const {createCoach}=await import("./coach-ai.mjs");
   coach=createCoach({accountId:process.env.CLOUDFLARE_ACCOUNT_ID,token:process.env.CLOUDFLARE_API_TOKEN,confirmFreePlan:process.env.ROOYESH_CONFIRMED_WORKERS_FREE==="yes"});
  }
- const app=await createTestServer({directory,coach});
+ let roleplay=null;
+ // Mutually exclusive modes preserve one five-request process budget.
+ if(process.env.ROOYESH_ENABLE_TEST_ROLEPLAY==="yes"){
+  if(coach)throw new Error("Enable only one live AI test mode per process");
+  const {createRoleplay}=await import("./roleplay-ai.mjs");
+  roleplay=createRoleplay({accountId:process.env.CLOUDFLARE_ACCOUNT_ID,token:process.env.CLOUDFLARE_API_TOKEN,confirmFreePlan:process.env.ROOYESH_CONFIRMED_WORKERS_FREE==="yes"});
+ }
+ const app=await createTestServer({directory,coach,roleplay});
  const port=await app.listen(Number(process.argv[3]??3000));
  console.log("Local test only: http://127.0.0.1:"+port+"/_test/login");
  console.log("Temporary test access code: "+app.code);

@@ -5,13 +5,13 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createTestServer} from "../scripts/local-test-server.mjs";
 const prefix="/soft-skills-development-mvp/";
-async function setup(t,coach=null){
+async function setup(t,coach=null,roleplay=null){
  const directory=await mkdtemp(join(tmpdir(),"rooyesh-test-"));
  await writeFile(join(directory,"index.html"),"<h1>Rooyesh</h1>");
  await mkdir(join(directory,"_next"));await writeFile(join(directory,"_next","asset.js"),"test");
  const outside=await mkdtemp(join(tmpdir(),"rooyesh-outside-"));await writeFile(join(outside,"secret.txt"),"secret");await symlink(join(outside,"secret.txt"),join(directory,"link.txt"));
  let time=100000;
- const app=await createTestServer({directory,now:()=>time,coach});
+ const app=await createTestServer({directory,now:()=>time,coach,roleplay});
  const port=await app.listen();const origin="http://127.0.0.1:"+port;
  t.after(async()=>{app.server.closeAllConnections();await new Promise(r=>app.server.close(r));await rm(directory,{recursive:true,force:true});await rm(outside,{recursive:true,force:true});});
  const get=(path,cookie)=>fetch(origin+path,{redirect:"manual",headers:cookie?{cookie}:{}});
@@ -46,3 +46,5 @@ test("session expiry and rotation reject stale tokens",async t=>{
 
 test("coach endpoint requires valid session and same origin; disabled by default",async t=>{const {origin,get,login}=await setup(t);const cookie=await login();const send=(headers={})=>fetch(origin+"/_test/coach",{method:"POST",redirect:"manual",headers:{origin,"content-type":"application/json",...headers},body:"{}"});assert.equal((await send()).status,401);assert.equal((await send({cookie,origin:"http://example.test"})).status,403);assert.equal((await send({cookie})).status,503);assert.equal((await (await get("/_test/coach",cookie)).json()).enabled,false);});
 test("authorized coach requests reach only the injected adapter",async t=>{let count=0;const coach={status:()=>({enabled:true,remaining:1}),evaluate:async body=>{count++;assert.equal(body.consent,true);return {status:200,result:{model:"mock",feedback:[]}};}};const {origin,login,get}=await setup(t,coach);const cookie=await login();assert.equal((await (await get("/_test/coach",cookie)).json()).enabled,true);const r=await fetch(origin+"/_test/coach",{method:"POST",headers:{origin,cookie,"content-type":"application/json"},body:JSON.stringify({consent:true})});assert.equal(r.status,200);assert.equal(count,1);});
+
+test("roleplay endpoint is local authenticated and disabled by default",async t=>{const {origin,login,get}=await setup(t);const cookie=await login();const send=(headers={})=>fetch(origin+"/_test/roleplay",{method:"POST",redirect:"manual",headers:{origin,"content-type":"application/json",...headers},body:"{}"});assert.equal((await send()).status,401);assert.equal((await send({cookie,origin:"http://example.test"})).status,403);assert.equal((await send({cookie})).status,503);assert.equal((await (await get("/_test/roleplay",cookie)).json()).enabled,false);});
