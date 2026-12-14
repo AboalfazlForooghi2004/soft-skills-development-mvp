@@ -64,7 +64,13 @@ jobs:
       - name: Install isolated browser test tools
         run: |
           npm install --prefix "$RUNNER_TEMP/qa-tools" --no-audit --no-fund playwright@1.56.1
-          node "$RUNNER_TEMP/qa-tools/node_modules/playwright/cli.js" install --with-deps chromium
+          node "$RUNNER_TEMP/qa-tools/node_modules/playwright/cli.js" install chromium
+          # Hosted runner usually has browser libraries; install OS deps only if launch fails.
+          probe() { node --input-type=module -e 'const {chromium}=await import("file://"+process.env.RUNNER_TEMP+"/qa-tools/node_modules/playwright/index.mjs");const b=await chromium.launch({headless:true});await b.close();'; }
+          if ! probe; then
+            node "$RUNNER_TEMP/qa-tools/node_modules/playwright/cli.js" install-deps chromium
+            probe
+          fi
       - name: Test full guest journey and mobile layouts
         env:
           QA_TOOLS: ${{ runner.temp }}/qa-tools
