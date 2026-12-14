@@ -4,11 +4,12 @@ import {ArrowLeft,CheckCircle2,MessageSquare,RotateCcw} from "lucide-react";
 import {replaySimulation,criteria,type Decision,type Simulation} from "@/lib/domain/simulation";
 import {CoachPanel} from "@/components/CoachPanel";
 import {FreeRehearsal} from "@/components/FreeRehearsal";
+import {AiRoleplay} from "@/components/AiRoleplay";
 import {toPersianDigits as fa} from "@/lib/rooyesh-data";
 
 export function SimulationLab({ready,completed,onComplete,catalog,initialScenarioId}:{ready:boolean;completed:string[];onComplete:(id:string)=>void;catalog:Simulation[];initialScenarioId?:string}){
  const [id,setId]=useState(catalog.find(s=>s.id===initialScenarioId)?.id??catalog[0].id);
- const [mode,setMode]=useState<"free"|"guided">("free");
+ const [mode,setMode]=useState<"free"|"guided"|"ai">("free");
  const [decisions,setDecisions]=useState<Decision[]>([]);
  const [choice,setChoice]=useState("");
  const [showChoices,setShowChoices]=useState(false);
@@ -27,9 +28,9 @@ export function SimulationLab({ready,completed,onComplete,catalog,initialScenari
   if(validated.complete)onComplete(id);
  }
  return <section className="ry-simulation">
-  <div className="ry-lab-intro"><MessageSquare size={20}/><p>پاسخ خودت را بنویس و مرور کن، یا گفت‌وگوی شاخه‌ای با گزینه‌های آماده را تجربه کن. هیچ‌کدام مکالمه زنده AI نیستند.</p></div><div className="ry-rehearsal-modes" aria-label="روش تمرین"><button aria-pressed={mode==="free"} className={mode==="free"?"active":""} onClick={()=>{if(mode!=="free"){reset();setMode("free");}}}><strong>پاسخ آزاد</strong><small>نوشتن، مرور و اصلاح</small></button><button aria-pressed={mode==="guided"} className={mode==="guided"?"active":""} onClick={()=>{if(mode!=="guided"){reset();setMode("guided");}}}><strong>تمرین هدایت‌شده</strong><small>انتخاب پاسخ و واکنش از پیش نوشته‌شده</small></button></div>
+  <div className="ry-lab-intro"><MessageSquare size={20}/><p>پاسخ خودت را بنویس و مرور کن، یا گفت‌وگوی شاخه‌ای با گزینه‌های آماده را تجربه کن. این دو حالت آفلاین‌اند؛ نقش‌آفرینی AI فقط در تست محلی فعال است.</p></div><div className="ry-rehearsal-modes" aria-label="روش تمرین"><button aria-pressed={mode==="free"} className={mode==="free"?"active":""} onClick={()=>{if(mode!=="free"){reset();setMode("free");}}}><strong>پاسخ آزاد</strong><small>نوشتن، مرور و اصلاح</small></button><button aria-pressed={mode==="guided"} className={mode==="guided"?"active":""} onClick={()=>{if(mode!=="guided"){reset();setMode("guided");}}}><strong>تمرین هدایت‌شده</strong><small>انتخاب پاسخ و واکنش از پیش نوشته‌شده</small></button><button aria-pressed={mode==="ai"} className={mode==="ai"?"active":""} onClick={()=>{if(mode!=="ai"){reset();setMode("ai");}}}><strong>نقش‌آفرینی AI</strong><small>آزمایشی · فقط محیط محلی</small></button></div>
   <div className="ry-chips">{catalog.map(s=><button key={s.id} aria-pressed={s.id===id} className={s.id===id?"active":""} onClick={()=>{if(s.id!==id)reset(s.id)}}>{s.title}{completed.includes(s.id)?" ✓":""}</button>)}</div>
-  {mode==="free"?<FreeRehearsal key={id} sim={sim} ready={ready} onComplete={onComplete}/>:<div className="ry-practice-grid"><article className="ry-card ry-scenario">
+  {mode==="ai"?<AiRoleplay key={id} sim={sim}/>:mode==="free"?<FreeRehearsal key={id} sim={sim} ready={ready} onComplete={onComplete}/>:<div className="ry-practice-grid"><article className="ry-card ry-scenario">
    <div className="ry-dna-form-head"><span className="ry-muted-pill">{sim.level} · نسخه {fa(sim.version)}</span><span>{fa(decisions.length)} از {fa(sim.turns.length)} تصمیم</span></div>
    <progress className="ry-progress" value={decisions.length} max={sim.turns.length} aria-label="پیشرفت مکالمه"/>
    <div className="ry-conversation-title"><div><small>موقعیت تمرینی</small><h2>{sim.title}</h2></div><span className="ry-role-avatar" aria-hidden="true"><MessageSquare size={23}/></span></div><div className="ry-context">{sim.context}</div>
