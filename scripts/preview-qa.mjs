@@ -66,6 +66,13 @@ try{
   await nav(p,"داشبورد").click();
   await nav(p,"مهارت‌های من").click();
   await button(p,"شروع خودارزیابی").click();await assess(p,2);
+  assert.equal(await p.locator(".ry-dna-action-grid article").count(),3);
+  await button(p,"شروع تمرین مدیریت زمان و تمرکز").click();
+  await p.getByRole("heading",{name:"مذاکره بر سر اولویت‌ها",exact:true}).waitFor();
+  await nav(p,"کشف مهارت‌ها").click();
+  assert.equal(await p.getByRole("heading",{name:"در مسیر توسعه"}).count(),0);
+  await p.locator(".ry-library-problems button").first().click();
+  await p.getByRole("heading",{name:"مرزبندی زیر فشار",exact:true}).waitFor();
   await nav(p,"آکادمی").click();
   const quiz=p.locator(".ry-lesson-detail .ry-academy-check");
   assert.equal(await quiz.getByRole("radio").count(),0);
