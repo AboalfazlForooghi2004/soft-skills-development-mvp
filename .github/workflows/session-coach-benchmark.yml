@@ -1,0 +1,38 @@
+name: Live Personal Coach benchmark (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_free_plan:
+        description: 'I verified Workers Free and available daily quota'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rooyesh-live-coach-benchmark
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_free_plan == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run five synthetic session reviews
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ROOYESH_CONFIRMED_WORKERS_FREE: 'yes'
+        run: node --experimental-strip-types scripts/benchmark-session-coach.mjs
+      - name: Upload synthetic benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-coach-benchmark
+          path: session-coach-benchmark.json
+          if-no-files-found: ignore
+          retention-days: 7
