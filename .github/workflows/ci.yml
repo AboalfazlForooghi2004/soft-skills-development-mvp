@@ -28,7 +28,7 @@ jobs:
       - run: npm run build
 
   preview-qa:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +58,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/qa-preview"
           result=0
-          npm audit --omit=dev --audit-level=high --json > "$RUNNER_TEMP/qa-results/npm-audit.json" || result=$?
+          npm audit --omit=dev --audit-level=moderate --json > "$RUNNER_TEMP/qa-results/npm-audit.json" || result=$?
           echo "$result" > "$RUNNER_TEMP/qa-results/npm-audit-exit.txt"
       - name: Install isolated browser test tools
         run: |
@@ -77,6 +77,10 @@ jobs:
             sleep 1
           done
           node scripts/preview-qa.mjs
+      - name: Verify production audit passed
+        if: always()
+        run: |
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; const dir=process.env.RUNNER_TEMP+"/qa-results/"; const r=JSON.parse(readFileSync(dir+"npm-audit.json","utf8")); const code=readFileSync(dir+"npm-audit-exit.txt","utf8").trim(); if(code!=="0"||r.error||!r.metadata?.vulnerabilities||["moderate","high","critical"].some(k=>r.metadata.vulnerabilities[k]!==0)) { console.error("Production dependency audit did not pass"); process.exit(1); } console.log("No moderate/high/critical production findings in audit report");'
       - name: Upload QA evidence and generated lockfile
         if: always()
         uses: actions/upload-artifact@v4
