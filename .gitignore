@@ -14,3 +14,8 @@ coach-benchmark-invalid.json
 roleplay-benchmark.json
 
 session-coach-benchmark.json
+
+/pilot/dist/
+/rooyesh-pilot-codes.txt
+/rooyesh-pilot-config.json
+/pilot/.wrangler/

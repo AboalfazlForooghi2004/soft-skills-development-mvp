@@ -1,0 +1,49 @@
+name: Deploy Rooyesh invite pilot (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_free_plan:
+        description: 'Verified Workers Free, available AI quota and consent to deploy invite-only pilot'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rooyesh-pilot-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_free_plan == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: node scripts/prepare-pages.mjs "$RUNNER_TEMP/rooyesh-pilot"
+      - name: Build isolated invite pilot frontend
+        working-directory: ${{ runner.temp }}/rooyesh-pilot
+        env:
+          NEXT_PUBLIC_ROOYESH_PILOT: 'yes'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm run build
+          test ! -d out/api
+          test ! -d out/admin
+          mkdir -p "$GITHUB_WORKSPACE/pilot/dist/soft-skills-development-mvp"
+          cp -a out/. "$GITHUB_WORKSPACE/pilot/dist/soft-skills-development-mvp/"
+      - name: Deploy with server-only secrets
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          ROOYESH_AI_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ROOYESH_PILOT_CONFIG: ${{ secrets.ROOYESH_PILOT_CONFIG }}
+        run: |
+          umask 077
+          node --experimental-strip-types --input-type=module -e 'import {writeFileSync} from "node:fs"; import {parseConfig} from "./pilot/worker.mjs"; const e=process.env; if(!e.CLOUDFLARE_API_TOKEN||!e.ROOYESH_AI_TOKEN||!e.CLOUDFLARE_ACCOUNT_ID||!parseConfig(e.ROOYESH_PILOT_CONFIG))throw Error("Missing or expired pilot configuration");writeFileSync(e.RUNNER_TEMP+"/pilot-secrets.json",JSON.stringify({CLOUDFLARE_ACCOUNT_ID:e.CLOUDFLARE_ACCOUNT_ID,CLOUDFLARE_API_TOKEN:e.ROOYESH_AI_TOKEN,ROOYESH_PILOT_CONFIG:e.ROOYESH_PILOT_CONFIG}),{mode:0o600});'
+          trap 'rm -f "$RUNNER_TEMP/pilot-secrets.json"' EXIT
+          npx --yes wrangler@4.50.0 deploy --config pilot/wrangler.json --secrets-file "$RUNNER_TEMP/pilot-secrets.json"
