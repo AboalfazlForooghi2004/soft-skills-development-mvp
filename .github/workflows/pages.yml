@@ -22,7 +22,7 @@ jobs:
       - name: Install dependencies and build
         working-directory: ${{ runner.temp }}/rooyesh-pages
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run typecheck
           npm run build
           test -f out/index.html

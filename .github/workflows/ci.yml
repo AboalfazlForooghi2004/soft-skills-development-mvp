@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run build
 
@@ -35,11 +35,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Generate or validate lockfile
+      - name: Require committed lockfile
         run: |
           mkdir -p "$RUNNER_TEMP/qa-results"
           if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            echo "::error::Commit the reviewed package-lock.json before merging this PR."
+            exit 1
           fi
           cp package-lock.json "$RUNNER_TEMP/qa-results/package-lock.json"
       - name: Build isolated static preview using exact lockfile
@@ -81,7 +82,7 @@ jobs:
         if: always()
         run: |
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const dir=process.env.RUNNER_TEMP+"/qa-results/"; const r=JSON.parse(readFileSync(dir+"npm-audit.json","utf8")); const code=readFileSync(dir+"npm-audit-exit.txt","utf8").trim(); if(code!=="0"||r.error||!r.metadata?.vulnerabilities||["moderate","high","critical"].some(k=>r.metadata.vulnerabilities[k]!==0)) { console.error("Production dependency audit did not pass"); process.exit(1); } console.log("No moderate/high/critical production findings in audit report");'
-      - name: Upload QA evidence and generated lockfile
+      - name: Upload QA evidence and tested lockfile
         if: always()
         uses: actions/upload-artifact@v4
         with:
