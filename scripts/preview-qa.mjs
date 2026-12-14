@@ -68,6 +68,8 @@ try{
   await button(p,"شروع خودارزیابی").click();await assess(p,2);
   await nav(p,"آکادمی").click();
   const quiz=p.locator(".ry-lesson-detail .ry-academy-check");
+  assert.equal(await quiz.getByRole("radio").count(),0);
+  await button(p,"نمایش گزینه‌ها").click();
   await quiz.getByRole("radio").nth(1).check();
   await button(p,"بررسی پاسخ").click();await button(p,"درس را تکمیل کردم").click();
   await p.locator(".ry-lesson-footer").getByRole("button",{name:"تکمیل شده"}).waitFor();
@@ -76,7 +78,7 @@ try{
   await button(p,"شروع برنامه این هفته").click();
   await p.locator(".ry-journal-task").nth(1).getByRole("button",{name:"رفتن به فعالیت"}).click();
   await p.getByRole("heading",{name:"مذاکره بر سر اولویت‌ها",exact:true}).waitFor();
-  for(let i=0;i<3;i++){await p.locator(".ry-scenario fieldset").getByRole("radio").first().check();await button(p,"ادامه مکالمه").click();}
+  for(let i=0;i<3;i++){assert.equal(await p.locator(".ry-scenario fieldset input[type=radio]").count(),0);await button(p,"مشاهده پاسخ‌های پیشنهادی").click();await p.locator(".ry-scenario fieldset").getByRole("radio").first().check();await button(p,"ادامه مکالمه").click();}
   await p.getByRole("heading",{name:"مکالمه کامل شد"}).waitFor();
   await nav(p,"مسیر رشد من").click();
   await p.locator(".ry-journal-task").nth(2).getByRole("checkbox").check();
