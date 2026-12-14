@@ -23,6 +23,19 @@ async function run(name,width,fn){
  try{
   await page.goto(base,{waitUntil:"networkidle"});
   await page.getByRole("button",{name:"ذخیره در این مرورگر",exact:true}).waitFor();
+  // Confirm the real local face loaded, not just a system fallback.
+  const font = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const root = getComputedStyle(document.documentElement);
+    const family = root.getPropertyValue("--font-rooyesh").trim().split(",")[0].trim();
+    if (!family) return { loaded:false, family:"", applied:false };
+    const faces = await document.fonts.load("400 15px " + family, "رویش مهارت‌های نرم");
+    const normalize = s => s.replace(/["']/g, "").trim();
+    const app = getComputedStyle(document.querySelector(".ry-app")).fontFamily.split(",")[0];
+    const btn = getComputedStyle(document.querySelector(".ry-nav button")).fontFamily.split(",")[0];
+    return { loaded:faces.some(f=>f.status==="loaded"&&normalize(f.family)===normalize(family)), family, applied:normalize(app)===normalize(family)&&normalize(btn)===normalize(family) };
+  });
+  assert.ok(font.loaded && font.applied, "Self-hosted Persian font missing or not applied: "+JSON.stringify(font));
   await fn(page,context);
   assert.deepEqual(external,[],"Unexpected external requests");
   assert.deepEqual(errors,[],"Browser JavaScript errors");
