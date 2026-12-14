@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-import {GUEST_PROGRESS_KEY,decodeGuestProgress,emptyGuestProgress,type GuestCatalog,type GuestProgress} from "@/lib/domain/guest-progress";
+import {GUEST_PROGRESS_KEY,decodeGuestProgress,emptyGuestProgress,clearGuestStorage,type GuestCatalog,type GuestProgress} from "@/lib/domain/guest-progress";
 export function useGuestProgress(catalog:GuestCatalog){
  const [state,setState]=useState<GuestProgress>(emptyGuestProgress);
  const [ready,setReady]=useState(false);
@@ -30,8 +30,10 @@ export function useGuestProgress(catalog:GuestCatalog){
  }
  function clear(){
   if(!ready)return;
-  try{window.localStorage.removeItem(GUEST_PROGRESS_KEY);setRemember(false);setState(emptyGuestProgress());setWarning("");}
-  catch{setWarning("پاک کردن داده ذخیره‌شده موفق نبود؛ از تنظیمات مرورگر داده سایت را پاک کن.");}
+  // Clear session memory even if browser storage is blocked; do not claim disk deletion.
+  const cleared=clearGuestStorage({removeItem:key=>window.localStorage.removeItem(key)});
+  setRemember(cleared.remember);setState(cleared.state);
+  setWarning(cleared.removed?"":"پیشرفت این نشست پاک شد، اما حذف داده ذخیره‌شده موفق نبود؛ از تنظیمات مرورگر داده سایت را پاک کن. ممکن است بعد از تازه‌سازی بازگردد.");
  }
  return {state,ready,remember,warning,save,enable,clear};
 }

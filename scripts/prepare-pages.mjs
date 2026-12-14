@@ -9,7 +9,7 @@ if (!rel || (!rel.startsWith(".."+(process.platform==="win32"?"\\":"/")) && rel 
 if (await stat(target).then(()=>true,()=>false)) throw new Error("Staging directory must not already exist");
 await mkdir(target,{recursive:true});
 for (const name of ["package.json","tsconfig.json","postcss.config.mjs","src"]) await cp(join(root,name),join(target,name),{recursive:true});
-try { await cp(join(root,"package-lock.json"),join(target,"package-lock.json")); } catch (e) { if(e.code!=="ENOENT") throw e; }
+await cp(join(root,"package-lock.json"),join(target,"package-lock.json"));
 await rm(join(target,"src/app/api"),{recursive:true,force:true});
 await rm(join(target,"src/app/admin"),{recursive:true,force:true});
 await writeFile(join(target,"src/app/page.tsx"),'import { PublicPreview } from "@/components/PublicPreview";\nexport default function HomePage(){ return <PublicPreview />; }\n');

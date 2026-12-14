@@ -1,0 +1,1 @@
+Vazirmatn v33.003, original unmodified variable WOFF2 (100–900). Source: https://github.com/rastikerdar/vazirmatn/tree/v33.003/fonts/webfonts . Git blob SHA: a501289a85595158570b0c2badcb4608b042e748. Original copyright and SIL Open Font License 1.1: OFL.txt. Self-hosted via next/font/local; no external font service. Preserve license when redistributing.

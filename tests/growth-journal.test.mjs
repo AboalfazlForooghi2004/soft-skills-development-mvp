@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {localWeekKey,validWeekKey,startJournalWeek,updateJournalWeek,validateJournal,decodeGuestProgress,emptyGuestProgress,JOURNAL_LIMIT} from "../src/lib/domain/guest-progress.ts";
+import {localWeekKey,validWeekKey,startJournalWeek,updateJournalWeek,validateJournal,decodeGuestProgress,emptyGuestProgress,JOURNAL_LIMIT,journalPracticeId} from "../src/lib/domain/guest-progress.ts";
 const goals=["balanced","focus"],catalog={lessons:[],scenarios:[],goals};
 const week="2026-12-07";
 const start=()=>startJournalWeek([],week,"focus","time-focus",goals);
@@ -10,3 +10,9 @@ test("updates structured actions and reflection without arbitrary private fields
 test("legacy guest state stays compatible; journal round trips without private text",()=>{assert.deepEqual(decodeGuestProgress(JSON.stringify(emptyGuestProgress()),catalog),emptyGuestProgress());const p={...emptyGuestProgress(),journal:start()};assert.deepEqual(decodeGuestProgress(JSON.stringify(p),catalog),p);const raw={...p,journal:[{...p.journal[0],note:"private"}]};assert.deepEqual(decodeGuestProgress(JSON.stringify(raw),catalog),p);});
 test("history limited to 12 newest unique valid weeks",()=>{const records=Array.from({length:20},(_,i)=>({...start()[0],week:localWeekKey(new Date(2026,11,7-7*i,12))}));const r=validateJournal([...records,{...records[0],goal:"balanced"},{...records[0],week:"bad"}],goals);assert.equal(r.length,JOURNAL_LIMIT);assert.equal(r[0].week,week);assert.equal(r[0].goal,"focus");assert.equal(new Set(r.map(w=>w.week)).size,JOURNAL_LIMIT);});
 test("no opportunity and zero actions do not fabricate completion",()=>{const w=updateJournalWeek(start(),week,{outcome:"no-opportunity",next:"simplify"},goals);assert.deepEqual(w[0].done,[]);assert.equal(w[0].outcome,"no-opportunity");});
+
+test("explicit no-opportunity clears contradictory real-application flag on update and restore",()=>{const w=updateJournalWeek(start(),week,{done:["learn","apply"],outcome:"no-opportunity"},goals);assert.deepEqual(w[0].done,["learn"]);assert.equal(w[0].outcome,"no-opportunity");const legacy={...emptyGuestProgress(),journal:[{...w[0],done:["learn","apply"]}]};assert.deepEqual(decodeGuestProgress(JSON.stringify(legacy),catalog).journal[0].done,["learn"]);});
+test("application can be recorded again after correcting the no-opportunity reflection",()=>{const w=updateJournalWeek(start(),week,{outcome:"no-opportunity"},goals);assert.deepEqual(updateJournalWeek(w,week,{done:["apply"]},goals)[0].done,[]);const corrected=updateJournalWeek(w,week,{outcome:null,done:["apply"]},goals);assert.deepEqual(corrected[0].done,["apply"]);});
+
+import {simulations} from "../src/lib/domain/simulation.ts";
+test("each current journal track opens an existing relevant authored simulation",()=>{const expected={"communication":"lab-boundary-v1","time-focus":"lab-priority-v1","emotional-intelligence":"lab-feedback-v1"};for(const [track,id] of Object.entries(expected)){assert.equal(journalPracticeId(track),id);assert.ok(simulations.some(s=>s.id===id));}assert.equal(journalPracticeId("unknown"),null);});

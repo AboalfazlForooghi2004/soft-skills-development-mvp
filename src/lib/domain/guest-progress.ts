@@ -47,8 +47,9 @@ export function validateJournal(raw:unknown,goals:readonly string[]):JournalWeek
  const byWeek=new Map<string,JournalWeek>();
  for(const v of raw.slice(0,100)){
   if(!v||typeof v!=="object"||!validWeekKey(v.week)||!goals.includes(v.goal)||!journalTracks.includes(v.track)||!Array.isArray(v.done)||byWeek.has(v.week))continue;
-  const done=journalTasks.filter(t=>v.done.includes(t));
   const outcome=journalOutcomes.includes(v.outcome)?v.outcome as JournalOutcome:null;
+  // Explicit lack of opportunity takes precedence over contradictory completion.
+  const done=journalTasks.filter(t=>v.done.includes(t)&&(t!=="apply"||outcome!=="no-opportunity"));
   const next=journalNextSteps.includes(v.next)?v.next as JournalNext:null;
   byWeek.set(v.week,{week:v.week,goal:v.goal,track:v.track,done,outcome,next:outcome?next:null});
  }
@@ -66,3 +67,20 @@ export const journalActions:Record<string,string>={
  "time-focus":"یک کار مهم را انتخاب کن، زمان تمرکز مشخص کن و نتیجه را با هدف اولیه مقایسه کن.",
  "emotional-intelligence":"در یک موقعیت پرفشار، قبل از پاسخ مکث کن و برداشت خود را از واقعیت جدا کن."
 };
+
+// A failed disk deletion must never be reported as a successful deletion.
+export function clearGuestStorage(storage:Pick<Storage,"removeItem">):{state:GuestProgress;remember:false;removed:boolean}{
+ let removed=false;
+ try{storage.removeItem(GUEST_PROGRESS_KEY);removed=true;}catch{/* The caller must explain the failure. */}
+ return {state:emptyGuestProgress(),remember:false,removed};
+}
+
+// Fixed, authored recommendations: not a prediction of competence.
+export function journalPracticeId(track:string):string|null {
+ switch(track){
+  case "communication":return "lab-boundary-v1";
+  case "time-focus":return "lab-priority-v1";
+  case "emotional-intelligence":return "lab-feedback-v1";
+  default:return null;
+ }
+}

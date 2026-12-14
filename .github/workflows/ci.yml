@@ -23,6 +23,69 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run build
+
+  preview-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require committed lockfile
+        run: |
+          mkdir -p "$RUNNER_TEMP/qa-results"
+          if [ ! -f package-lock.json ]; then
+            echo "::error::Commit the reviewed package-lock.json before merging this PR."
+            exit 1
+          fi
+          cp package-lock.json "$RUNNER_TEMP/qa-results/package-lock.json"
+      - name: Build isolated static preview using exact lockfile
+        run: |
+          node scripts/prepare-pages.mjs "$RUNNER_TEMP/qa-preview"
+          cd "$RUNNER_TEMP/qa-preview"
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm run build
+          test -f out/index.html
+          test ! -d out/api
+          test ! -d out/admin
+          mkdir -p "$RUNNER_TEMP/qa-site/soft-skills-development-mvp"
+          cp -a out/. "$RUNNER_TEMP/qa-site/soft-skills-development-mvp/"
+      - name: Record production dependency audit (review required)
+        run: |
+          cd "$RUNNER_TEMP/qa-preview"
+          result=0
+          npm audit --omit=dev --audit-level=moderate --json > "$RUNNER_TEMP/qa-results/npm-audit.json" || result=$?
+          echo "$result" > "$RUNNER_TEMP/qa-results/npm-audit-exit.txt"
+      - name: Install isolated browser test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa-tools" --no-audit --no-fund playwright@1.56.1
+          node "$RUNNER_TEMP/qa-tools/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Test full guest journey and mobile layouts
+        env:
+          QA_TOOLS: ${{ runner.temp }}/qa-tools
+          QA_OUTPUT: ${{ runner.temp }}/qa-results
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/qa-site" > "$RUNNER_TEMP/qa-results/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/soft-skills-development-mvp/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/preview-qa.mjs
+      - name: Verify production audit passed
+        if: always()
+        run: |
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; const dir=process.env.RUNNER_TEMP+"/qa-results/"; const r=JSON.parse(readFileSync(dir+"npm-audit.json","utf8")); const code=readFileSync(dir+"npm-audit-exit.txt","utf8").trim(); if(code!=="0"||r.error||!r.metadata?.vulnerabilities||["moderate","high","critical"].some(k=>r.metadata.vulnerabilities[k]!==0)) { console.error("Production dependency audit did not pass"); process.exit(1); } console.log("No moderate/high/critical production findings in audit report");'
+      - name: Upload QA evidence and tested lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-qa
+          path: ${{ runner.temp }}/qa-results
+          retention-days: 7
