@@ -1,4 +1,4 @@
-name: Deploy Rooyesh invite pilot (manual)
+name: Deploy Rooyesh AI backend (manual)
 on:
   workflow_dispatch:
     inputs:
@@ -23,19 +23,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
-      - run: node scripts/prepare-pages.mjs "$RUNNER_TEMP/rooyesh-pilot"
-      - name: Build isolated invite pilot frontend
-        working-directory: ${{ runner.temp }}/rooyesh-pilot
-        env:
-          NEXT_PUBLIC_ROOYESH_PILOT: 'yes'
-        run: |
-          npm ci --no-audit --no-fund
-          npm run typecheck
-          npm run build
-          test ! -d out/api
-          test ! -d out/admin
-          mkdir -p "$GITHUB_WORKSPACE/pilot/dist/soft-skills-development-mvp"
-          cp -a out/. "$GITHUB_WORKSPACE/pilot/dist/soft-skills-development-mvp/"
       - name: Deploy with server-only secrets
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
