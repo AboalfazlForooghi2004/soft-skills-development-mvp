@@ -20,6 +20,8 @@ jobs:
       - name: Stage isolated static application
         run: node scripts/prepare-pages.mjs "$RUNNER_TEMP/rooyesh-pages"
       - name: Install dependencies and build
+        env:
+          NEXT_PUBLIC_ROOYESH_AI_BACKEND_URL: ${{ vars.ROOYESH_AI_BACKEND_URL }}
         working-directory: ${{ runner.temp }}/rooyesh-pages
         run: |
           npm ci --no-audit --no-fund

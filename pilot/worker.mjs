@@ -1,4 +1,5 @@
-// Invite-only pilot AI; no transcript persistence. The static site remains public.
+// API-only invite pilot for the existing GitHub Pages frontend; no transcript persistence.
+export const SITE_ORIGIN="https://aboalfazlforooghi2004.github.io";
 import {createRoleplay,validateRoleplayInput} from "../scripts/roleplay-ai.mjs";
 import {validateSessionReview} from "../scripts/session-coach.mjs";
 const MAX_TOTAL=25,MAX_INVITE=5;
@@ -39,13 +40,16 @@ async function boundedJSON(request,limit=32768){
  const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.byteLength;}return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
 }
 export function createPilotHandler({now=Date.now,provider=fetch}={}){
- return async function handle(request,env){
+ async function handle(request,env){
   const url=new URL(request.url);
-  if(url.pathname==="/")return Response.redirect(new URL("/soft-skills-development-mvp/",url),302);
-  if(!url.pathname.startsWith("/_pilot/"))return env.ASSETS.fetch(request);
   if(!["/_pilot/status","/_pilot/roleplay","/_pilot/roleplay-review"].includes(url.pathname))return json(404,{error:"not_found"});
+  if(request.headers.get("origin")!==SITE_ORIGIN)return json(403,{error:"origin"});
+  if(request.method==="OPTIONS"){
+   const headers=(request.headers.get("access-control-request-headers")??"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+   if(request.headers.get("access-control-request-method")!=="POST"||headers.some(x=>!["authorization","content-type"].includes(x)))return json(403,{error:"preflight"});
+   return new Response(null,{status:204,headers:{"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300","Cache-Control":"no-store"}});
+  }
   if(request.method!=="POST")return json(405,{error:"method"});
-  if(request.headers.get("origin")!==url.origin)return json(403,{error:"origin"});
   const cfg=parseConfig(env.ROOYESH_PILOT_CONFIG,now());
   if(!cfg||!env.BUDGET||! /^[a-f0-9]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID??"")||!env.CLOUDFLARE_API_TOKEN)return json(503,{error:"disabled"});
   const auth=request.headers.get("authorization")??"",hash=await inviteHash(auth.startsWith("Bearer ")?auth.slice(7):"");
@@ -66,6 +70,13 @@ export function createPilotHandler({now=Date.now,provider=fetch}={}){
    const out=await (isReview?api.review(body):api.evaluate(body));
    return json(out.status,out.result??{error:out.error});
   }catch{return json(503,{error:"unavailable"});}
+ }
+ // CORS is a browser boundary, not authentication. Invite and durable quota remain mandatory.
+ return async function withCors(request,env){
+  const response=await handle(request,env).catch(()=>json(503,{error:"unavailable"}));
+  const headers=new Headers(response.headers);headers.set("Vary","Origin");
+  if(request.headers.get("origin")===SITE_ORIGIN)headers.set("Access-Control-Allow-Origin",SITE_ORIGIN);
+  return new Response(response.body,{status:response.status,headers});
  };
 }
 export default {fetch:createPilotHandler()};

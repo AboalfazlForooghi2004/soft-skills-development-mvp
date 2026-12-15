@@ -2,10 +2,13 @@
 import {useEffect,useRef,useState} from "react";
 import {criteria,type Simulation} from "@/lib/domain/simulation";
 import {toPersianDigits as fa} from "@/lib/rooyesh-data";
-const PILOT=process.env.NEXT_PUBLIC_ROOYESH_PILOT==="yes";
+// Only the public Worker origin is embedded in the Pages bundle; never an API key.
+const rawBackend=process.env.NEXT_PUBLIC_ROOYESH_AI_BACKEND_URL??"";
+const backend=/^https:\/\/rooyesh-pilot\.[a-z0-9-]+\.workers\.dev\/?$/.test(rawBackend)?rawBackend.replace(/\/$/,""):"";
+const PILOT=Boolean(backend);
 let pilotInvite=""; // memory only, never persisted or placed in URLs
-const endpoint=(name:string)=>PILOT?"/_pilot/"+name:"/_test/"+name;
-function aiFetch(name:string,options:RequestInit={}){if(!PILOT)return fetch(endpoint(name),options);return fetch(endpoint(name),{...options,method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+pilotInvite},body:options.body??"{}",credentials:"same-origin",cache:"no-store"});}
+const endpoint=(name:string)=>PILOT?backend+"/_pilot/"+name:"/_test/"+name;
+function aiFetch(name:string,options:RequestInit={}){if(!PILOT)return fetch(endpoint(name),options);return fetch(endpoint(name),{...options,method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+pilotInvite},body:options.body??"{}",credentials:"omit",redirect:"error",cache:"no-store"});}
 type Entry={answer:string;reply:string};
 type ReviewItem={criterion:string;turn:number;evidence:string;observation:string};
 type Review={strength:ReviewItem|null;improvement:ReviewItem;practice:string};
